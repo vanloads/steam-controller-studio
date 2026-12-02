@@ -1,0 +1,28 @@
+{
+  "id": "nebula",
+  "name": "Nebula",
+  "description": "Deep-space radial gradient (indigo core to violet and magenta edges) with swirling nebula clouds and a glowing star field; star glyph trackpads, starlit face buttons.",
+  "backdrop": { "top": "#05040f", "mid": "#0b0820", "bottom": "#120a26", "glow": "rgba(120,80,255,0.3)", "halo": "rgba(255,80,200,0.08)", "vignette": 0.6, "shadow": "#000000", "shadowOpacity": 0.85 },
+  "lighting": { "exposure": 1.1, "env": 0.75, "keyIntensity": 1.3, "key": "#f0ecff", "rim": "#b38cff", "rimIntensity": 1.5, "kick": "#ff5ccf", "kickIntensity": 0.7, "fillIntensity": 0.35, "hemi": 0.2, "ground": "#0a0618" },
+  "socket": "#04030a",
+  "defaults": { "color": "#ffffff", "finish": "gloss" },
+  "gradient": {
+    "type": "radial", "center": [0.1, 0.15], "radius": 1.25,
+    "stops": [ { "pos": 0, "color": "#141a5c" }, { "pos": 0.4, "color": "#2a1670" }, { "pos": 0.75, "color": "#6a1d8f" }, { "pos": 1, "color": "#b4207f" } ],
+    "parts": ["*"],
+    "perPart": { "@inputs": { "lift": 1.35, "offset": 0.08 }, "@abxy": { "lift": 1.6, "offset": 0.15 } }
+  },
+  "parts": {
+    "Body": { "finish": "gloss", "roughness": 0.3,
+      "pattern": { "type": "nebula", "space": "world", "scale": 30, "colorA": "#2fb8ff", "colorB": "#ff4fd8", "opacity": 0.55 } },
+    "@pads": { "pattern": { "type": "stars", "space": "uv", "scale": 16, "colorA": "#ffffff", "colorB": "#b7d4ff", "opacity": 1, "emissive": 2.0, "params": [0.12, 0.72, 0, 0] },
+      "decal": { "motif": "star", "color": "#ffffff", "glow": "#9fc0ff", "size": 0.17, "emissive": 0.9, "opacity": 0.9 },
+      "neon": { "color": "#8f7bff", "intensity": 0.7, "power": 4, "rim": 0.8 } },
+    "@sticks": { "neon": { "color": "#b38cff", "intensity": 0.7, "power": 3, "rim": 0.6 } },
+    "@abxy": { "neon": { "fromGradient": true, "intensity": 0.6, "power": 2.5, "rim": 0.7 } },
+    "A": { "decal": { "motif": "text", "text": "A", "color": "#ffffff", "glow": "#c7b8ff", "size": 0.54, "weight": 800, "emissive": 0.4 } },
+    "B": { "decal": { "motif": "text", "text": "B", "color": "#ffffff", "glow": "#c7b8ff", "size": 0.54, "weight": 800, "emissive": 0.4 } },
+    "X": { "decal": { "motif": "text", "text": "X", "color": "#ffffff", "glow": "#c7b8ff", "size": 0.54, "weight": 800, "emissive": 0.4 } },
+    "Y": { "decal": { "motif": "text", "text": "Y", "color": "#ffffff", "glow": "#c7b8ff", "size": 0.54, "weight": 800, "emissive": 0.4 } }
+  }
+}

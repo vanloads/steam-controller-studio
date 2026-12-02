@@ -1,0 +1,23 @@
+{
+  "id": "koi-wave",
+  "name": "Koi / Wave",
+  "description": "Indigo shell printed with a fine seigaiha wave pattern, vermilion koi face buttons and triggers with cream letters, cream wave-etched trackpads.",
+  "backdrop": { "top": "#f1e9da", "mid": "#e6dac5", "bottom": "#cbb99c", "glow": "rgba(255,250,240,0.6)", "vignette": 0.25, "shadow": "#2b2216", "shadowOpacity": 0.45 },
+  "lighting": { "exposure": 1.0, "env": 0.8, "keyIntensity": 1.5, "key": "#fff6ea", "rim": "#ffe2c2", "rimIntensity": 0.9, "fillIntensity": 0.45, "hemi": 0.45, "sky": "#fff8ee", "ground": "#5a4a36" },
+  "socket": "#0d1426",
+  "defaults": { "color": "#1c2a52", "finish": "satin" },
+  "gradient": { "type": "linear", "angle": 90, "stops": [ { "pos": 0, "color": "#14204a" }, { "pos": 1, "color": "#26407a" } ], "parts": ["Body"] },
+  "parts": {
+    "Body": { "finish": "satin", "roughness": 0.45, "clearcoat": 0.6, "clearcoatRoughness": 0.2,
+      "pattern": { "type": "seigaiha", "space": "world", "scale": 6, "color": "#7fa6d9", "opacity": 0.55, "params": [4, 0.22, 0, 0] } },
+    "@abxy,@triggers": { "color": "#e2432a", "finish": "gloss" },
+    "@bumpers,@paddles,@sys": { "color": "#efe6d2", "finish": "satin" },
+    "@pads": { "color": "#efe6d2", "finish": "satin",
+      "pattern": { "type": "seigaiha", "space": "uv", "scale": 7, "color": "#2a3f78", "opacity": 0.5, "params": [4, 0.2, 0, 0] } },
+    "@sticks,Dpad": { "color": "#121b36", "finish": "satin" },
+    "A": { "decal": { "motif": "text", "text": "A", "color": "#fbf2df", "size": 0.54, "weight": 800 } },
+    "B": { "decal": { "motif": "text", "text": "B", "color": "#fbf2df", "size": 0.54, "weight": 800 } },
+    "X": { "decal": { "motif": "text", "text": "X", "color": "#fbf2df", "size": 0.54, "weight": 800 } },
+    "Y": { "decal": { "motif": "text", "text": "Y", "color": "#fbf2df", "size": 0.54, "weight": 800 } }
+  }
+}

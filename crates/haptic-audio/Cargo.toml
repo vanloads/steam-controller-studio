@@ -1,0 +1,14 @@
+[package]
+name = "haptic-audio"
+description = "Turn an audio file into mu-law sample streams for the Steam Controller's haptic motors"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+# 0.5 for its stable decode API. Only what the audio page accepts (index.html: MP3, WAV, FLAC,
+# OGG, M4A/AAC): mp3; flac; ogg + vorbis; isomp4 + aac, and alac (Apple Lossless .m4a);
+# wav + pcm, and adpcm (compressed .wav). Not caf, mkv, aiff, mp1/mp2. Every one is checked
+# by `decodes_every_accepted_format` (src/lib.rs, tests/fixtures).
+symphonia = { version = "0.5.4", default-features = false, features = ["mp3", "flac", "ogg", "vorbis", "isomp4", "aac", "alac", "wav", "pcm", "adpcm"] }

@@ -1,0 +1,200 @@
+name: Install smoke test
+
+# Installs the Windows installers on a FRESH GitHub-hosted Windows VM (no controller, no scpad driver,
+# nothing of ours installed), launches the app and checks it. See scripts/smoke-test.ps1.
+#
+# - Run by hand: Actions > Install smoke test > Run workflow. Leave "run_id" empty to build the
+#   installers here first, or give the id of a Release workflow run to test its `installers` artifact.
+# - Called automatically from release.yml after the build (run_id = that run).
+# - with_driver: also build the scpad driver at scpad_ref, install it on the clean VM first, check the
+#   virtual pad and that the DSU server is loopback-only, and check the app finds the driver. The app is
+#   then built against the same scpad ref.
+#
+# Results: the job summary (PASS/FAIL table) and the `smoke-results` artifact (screenshots, logs,
+# app-data listing, MSI logs, socket listings).
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Release workflow run id whose 'installers' artifact to test (empty = build here)"
+        required: false
+        default: ""
+        type: string
+      wait_seconds:
+        description: "Seconds to let the app run before checking it"
+        required: false
+        default: "20"
+        type: string
+      with_driver:
+        description: "Also install and test the scpad driver"
+        required: false
+        default: false
+        type: boolean
+      scpad_ref:
+        description: "scpad branch / tag / commit for the driver (with_driver only)"
+        required: false
+        default: "main"
+        type: string
+  workflow_call:
+    inputs:
+      run_id:
+        description: "Workflow run id holding the 'installers' artifact (empty = build here)"
+        required: false
+        default: ""
+        type: string
+      wait_seconds:
+        required: false
+        default: "20"
+        type: string
+      with_driver:
+        required: false
+        default: false
+        type: boolean
+      scpad_ref:
+        required: false
+        default: "main"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build installers
+    if: inputs.run_id == ''
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # scpad (the virtual controller, its own public repo) goes where Cargo.toml expects it: ../scpad.
+      - uses: actions/checkout@v4
+        with:
+          repository: vanloads/scpad
+          ref: ${{ inputs.with_driver && inputs.scpad_ref || 'ef5e17a43a96e0868f2d05506a8f317d6af85c93' }}
+          path: .scpad
+          persist-credentials: false
+      - name: Put scpad next to this repo
+        shell: bash
+        run: rm -rf ../scpad && mv .scpad ../scpad
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install Tauri CLI
+        working-directory: app
+        run: npm ci
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build installers
+        working-directory: app
+        run: npx tauri build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installers
+          path: |
+            target/release/bundle/nsis/*-setup.exe
+            target/release/bundle/msi/*.msi
+          if-no-files-found: error
+
+  # The scpad driver package (unsigned; install-beta.ps1 trusts it on the test VM only), scpad's
+  # virtual-pad round-trip test and the DSU demo server, built on their own runner.
+  driver:
+    name: Build scpad driver and test tools
+    if: inputs.with_driver
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      WDK_VERSION: 10.0.26100.6584
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: vanloads/scpad
+          ref: ${{ inputs.scpad_ref }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/cache@v4
+        with:
+          path: target/wdk
+          key: wdk-x64-${{ env.WDK_VERSION }}
+      - name: Build driver package
+        shell: pwsh
+        run: ./driver/windows/build.ps1 -WdkVersion $env:WDK_VERSION
+      - name: Build test tools and collect
+        shell: pwsh
+        run: |
+          cargo test -p scpad-client --test windows_roundtrip --no-run
+          cargo build -p scpad-dsu --example dsu_demo
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item -Recurse target/driver/package out/package
+          Get-ChildItem target/debug -Recurse -Filter 'windows_roundtrip-*.exe' | Sort-Object LastWriteTime | Select-Object -Last 1 | Copy-Item -Destination out/windows_roundtrip.exe
+          Copy-Item target/debug/examples/dsu_demo.exe out/
+          Get-ChildItem out -Recurse | Select-Object -Expand FullName
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scpad-driver
+          path: out/**
+          if-no-files-found: error
+
+  smoke:
+    name: Install and launch on a clean VM
+    needs: [build, driver]
+    # Run when the build job succeeded or was skipped (existing run_id), and the driver job succeeded or was skipped.
+    if: ${{ !cancelled() && contains(fromJSON('["success","skipped"]'), needs.build.result) && contains(fromJSON('["success","skipped"]'), needs.driver.result) }}
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download scpad driver
+        if: inputs.with_driver
+        uses: actions/download-artifact@v4
+        with:
+          name: scpad-driver
+          path: driver
+
+      - name: Download installers (this run)
+        if: inputs.run_id == ''
+        uses: actions/download-artifact@v4
+        with:
+          name: installers
+          path: installers
+
+      - name: Download installers (earlier run ${{ inputs.run_id }})
+        if: inputs.run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: installers
+          path: installers
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Run install smoke test
+        shell: pwsh
+        run: ./scripts/smoke-test.ps1 -InstallerDir installers -OutDir smoke-results -WaitSeconds ([int]('${{ inputs.wait_seconds }}' -replace '^$', '20')) -DriverDir '${{ inputs.with_driver && 'driver' || '' }}'
+
+      # Always upload, so a failure still comes with a screenshot and the logs.
+      - name: Upload screenshots and logs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-results
+          path: smoke-results
+          if-no-files-found: warn
+
+      - name: Note on failure
+        if: ${{ failure() }}
+        shell: pwsh
+        run: |
+          "## Smoke test did not pass`nOpen the table above, then download the smoke-results artifact for the screenshot and logs." >> $env:GITHUB_STEP_SUMMARY

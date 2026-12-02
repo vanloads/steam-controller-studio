@@ -1,0 +1,23 @@
+[package]
+name = "vpad"
+description = "Virtual keyboard / mouse output (SendInput on Windows, uinput on Linux)"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2.191"
+
+[target.'cfg(windows)'.dependencies]
+# SendInput (kbm), timeBeginPeriod (Media) and the process power-throttling policy (Threading;
+# Win32_Security only for CreateEventW in the timer measurement test).
+windows = { version = "0.62.2", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_System_Threading",
+  "Win32_Media",
+  "Win32_UI_Input_KeyboardAndMouse",
+] }

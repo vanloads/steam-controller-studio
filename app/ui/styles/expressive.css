@@ -1,0 +1,102 @@
+/* Material 3 Expressive motion tokens (--md-spring-*): spring curves as linear() easings and their durations. Shared by all pages. */
+:root {
+  --md-spring-fast-spatial: linear(0.000, 0.032, 0.115, 0.228, 0.358, 0.491, 0.619, 0.735, 0.835, 0.917, 0.982, 1.031, 1.064, 1.084, 1.093, 1.094, 1.089, 1.080, 1.069, 1.056, 1.044, 1.032, 1.022, 1.013, 1.006, 1.000, 0.996, 0.993, 0.992, 0.991, 0.991, 0.992, 0.993, 0.994, 0.995, 0.996, 0.997, 0.998, 0.999, 1.000, 1.000);
+  --md-spring-fast-spatial-dur: 379ms;
+  --md-spring-spatial: linear(0.000, 0.022, 0.077, 0.154, 0.243, 0.336, 0.429, 0.517, 0.599, 0.673, 0.739, 0.795, 0.843, 0.884, 0.917, 0.943, 0.964, 0.980, 0.993, 1.001, 1.008, 1.012, 1.014, 1.015, 1.015, 1.015, 1.014, 1.012, 1.011, 1.010, 1.008, 1.007, 1.006, 1.005, 1.004, 1.003, 1.002, 1.002, 1.001, 1.001, 1.000);
+  --md-spring-spatial-dur: 454ms;
+  --md-spring-slow-spatial: linear(0.000, 0.021, 0.076, 0.151, 0.239, 0.331, 0.423, 0.511, 0.592, 0.666, 0.732, 0.789, 0.837, 0.878, 0.912, 0.939, 0.961, 0.978, 0.990, 1.000, 1.006, 1.011, 1.013, 1.015, 1.015, 1.015, 1.014, 1.013, 1.011, 1.010, 1.009, 1.007, 1.006, 1.005, 1.004, 1.003, 1.002, 1.002, 1.001, 1.001, 1.000);
+  --md-spring-slow-spatial-dur: 619ms;
+  --md-spring-fast-effects: linear(0.000, 0.029, 0.097, 0.185, 0.280, 0.374, 0.463, 0.544, 0.616, 0.679, 0.733, 0.780, 0.819, 0.852, 0.879, 0.901, 0.920, 0.935, 0.948, 0.958, 0.966, 0.973, 0.978, 0.983, 0.986, 0.989, 0.991, 0.993, 0.994, 0.996, 0.996, 0.997, 0.998, 0.998, 0.999, 0.999, 0.999, 0.999, 0.999, 1.000, 1.000);
+  --md-spring-fast-effects-dur: 169ms;
+  --md-spring-effects: linear(0.000, 0.026, 0.090, 0.173, 0.264, 0.355, 0.442, 0.522, 0.594, 0.657, 0.713, 0.760, 0.801, 0.835, 0.864, 0.888, 0.908, 0.925, 0.939, 0.950, 0.960, 0.967, 0.973, 0.979, 0.983, 0.986, 0.989, 0.991, 0.993, 0.994, 0.995, 0.996, 0.997, 0.998, 0.998, 0.998, 0.999, 0.999, 0.999, 0.999, 1.000);
+  --md-spring-effects-dur: 250ms;
+}
+
+/* ======================================================================================
+   Material 3 Expressive layer: springs, shape morphing, Roboto Flex, view transitions.
+   Colours are generated at runtime by theme.js (dynamic colour), so only roles are used here.
+   ====================================================================================== */
+@font-face { font-family: "Roboto Flex"; font-weight: 100 1000; font-stretch: 25% 151%; font-display: block;
+  src: url(../vendor/fonts/roboto-flex-latin-full-normal.woff2) format("woff2"); }
+:root {
+  --md-font: "Roboto Flex", "Roboto", "Segoe UI", system-ui, sans-serif;
+  --md-cookie: polygon(50.00% 0.00%, 51.74% 0.21%, 53.44% 0.81%, 55.07% 1.75%, 56.61% 2.95%, 58.06% 4.30%, 59.42% 5.70%, 60.71% 7.03%, 61.99% 8.20%, 63.28% 9.13%, 64.64% 9.78%, 66.10% 10.15%, 67.69% 10.27%, 69.41% 10.20%, 71.26% 10.01%, 73.20% 9.82%, 75.18% 9.71%, 77.13% 9.78%, 78.99% 10.11%, 80.67% 10.74%, 82.14% 11.70%, 83.34% 12.97%, 84.26% 14.53%, 84.90% 16.30%, 85.31% 18.21%, 85.54% 20.17%, 85.69% 22.12%, 85.83% 23.97%, 86.05% 25.68%, 86.45% 27.23%, 87.07% 28.60%, 87.95% 29.82%, 89.09% 30.94%, 90.46% 31.99%, 91.99% 33.03%, 93.60% 34.13%, 95.19% 35.32%, 96.64% 36.63%, 97.85% 38.07%, 98.74% 39.64%, 99.24% 41.32%, 99.34% 43.07%, 99.04% 44.85%, 98.40% 46.62%, 97.48% 48.34%, 96.40% 50.00%, 95.26% 51.58%, 94.18% 53.09%, 93.25% 54.55%, 92.56% 55.98%, 92.15% 57.43%, 92.04% 58.94%, 92.20% 60.52%, 92.57% 62.21%, 93.07% 63.99%, 93.60% 65.87%, 94.05% 67.80%, 94.32% 69.73%, 94.32% 71.62%, 93.99% 73.39%, 93.30% 75.00%, 92.25% 76.40%, 90.88% 77.58%, 89.25% 78.52%, 87.44% 79.25%, 85.54% 79.83%, 83.66% 80.30%, 81.86% 80.76%, 80.21% 81.28%, 78.76% 81.94%, 77.51% 82.79%, 76.46% 83.87%, 75.56% 85.18%, 74.76% 86.71%, 74.00% 88.41%, 73.20% 90.18%, 72.31% 91.95%, 71.27% 93.61%, 70.06% 95.05%, 68.66% 96.20%, 67.10% 96.98%, 65.40% 97.39%, 63.59% 97.40%, 61.74% 97.07%, 59.88% 96.47%, 58.06% 95.70%, 56.30% 94.85%, 54.63% 94.04%, 53.03% 93.38%, 51.50% 92.95%, 50.00% 92.80%, 48.50% 92.95%, 46.97% 93.38%, 45.37% 94.04%, 43.70% 94.85%, 41.94% 95.70%, 40.12% 96.47%, 38.26% 97.07%, 36.41% 97.40%, 34.60% 97.39%, 32.90% 96.98%, 31.34% 96.20%, 29.94% 95.05%, 28.73% 93.61%, 27.69% 91.95%, 26.80% 90.18%, 26.00% 88.41%, 25.24% 86.71%, 24.44% 85.18%, 23.54% 83.87%, 22.49% 82.79%, 21.24% 81.94%, 19.79% 81.28%, 18.14% 80.76%, 16.34% 80.30%, 14.46% 79.83%, 12.56% 79.25%, 10.75% 78.52%, 9.12% 77.58%, 7.75% 76.40%, 6.70% 75.00%, 6.01% 73.39%, 5.68% 71.62%, 5.68% 69.73%, 5.95% 67.80%, 6.40% 65.87%, 6.93% 63.99%, 7.43% 62.21%, 7.80% 60.52%, 7.96% 58.94%, 7.85% 57.43%, 7.44% 55.98%, 6.75% 54.55%, 5.82% 53.09%, 4.74% 51.58%, 3.60% 50.00%, 2.52% 48.34%, 1.60% 46.62%, 0.96% 44.85%, 0.66% 43.07%, 0.76% 41.32%, 1.26% 39.64%, 2.15% 38.07%, 3.36% 36.63%, 4.81% 35.32%, 6.40% 34.13%, 8.01% 33.03%, 9.54% 31.99%, 10.91% 30.94%, 12.05% 29.82%, 12.93% 28.60%, 13.55% 27.23%, 13.95% 25.68%, 14.17% 23.97%, 14.31% 22.12%, 14.46% 20.17%, 14.69% 18.21%, 15.10% 16.30%, 15.74% 14.53%, 16.66% 12.97%, 17.86% 11.70%, 19.33% 10.74%, 21.01% 10.11%, 22.87% 9.78%, 24.82% 9.71%, 26.80% 9.82%, 28.74% 10.01%, 30.59% 10.20%, 32.31% 10.27%, 33.90% 10.15%, 35.36% 9.78%, 36.72% 9.13%, 38.01% 8.20%, 39.29% 7.03%, 40.58% 5.70%, 41.94% 4.30%, 43.39% 2.95%, 44.93% 1.75%, 46.56% 0.81%, 48.26% 0.21%);
+}
+body { font-optical-sizing: auto; }
+
+/* Emphasised type: the page title is the one loud thing in the chrome. */
+.topbar h1 {
+  font: 650 30px/36px var(--md-font);
+  font-variation-settings: "wdth" 116, "opsz" 36, "GRAD" 0;
+  letter-spacing: -0.6px;
+  color: var(--md-on-surface);
+}
+.feature-page h2, .side h2 { font-variation-settings: "wdth" 110; font-weight: 600; letter-spacing: -0.2px; }
+
+/* Brand mark: the 9-sided cookie from the Expressive shape set. */
+.rail-brand { clip-path: var(--md-cookie); border-radius: 0; width: 60px; height: 60px; transition: transform var(--md-spring-slow-spatial-dur) var(--md-spring-slow-spatial); }
+.rail-brand:hover { transform: rotate(40deg); }
+.rail-brand:hover .icon { transform: rotate(-40deg); }
+.rail-brand .icon { transition: transform var(--md-spring-slow-spatial-dur) var(--md-spring-slow-spatial); }
+
+/* Navigation rail: the indicator springs open when a destination becomes active. */
+.tab.active .indicator { animation: md-indicator var(--md-spring-fast-spatial-dur) var(--md-spring-fast-spatial) both; }
+@keyframes md-indicator { from { transform: scaleX(0.35); opacity: 0.4; } }
+.tab .label { transition: font-variation-settings var(--md-spring-effects-dur) var(--md-spring-effects); }
+.tab.active .label { font-variation-settings: "wght" 700; }
+
+/* Buttons morph from pill to rounded square while pressed (Expressive shape morph). */
+button { border-radius: 20px; transition: border-radius var(--md-spring-fast-spatial-dur) var(--md-spring-fast-spatial), box-shadow 150ms var(--md-ease), background-color var(--md-spring-effects-dur) var(--md-spring-effects); }
+button.big { border-radius: 24px; }
+button:active:not(:disabled) { border-radius: 10px; }
+.seg button, .seg button:active { border-radius: 0; }
+.icon-btn:active:not(:disabled) { border-radius: 12px; }
+
+/* Switch thumb travels on a spring. */
+input[type=checkbox]::before { transition: left var(--md-spring-fast-spatial-dur) var(--md-spring-fast-spatial), width var(--md-spring-fast-spatial-dur) var(--md-spring-fast-spatial), height var(--md-spring-fast-spatial-dur) var(--md-spring-fast-spatial), background var(--md-spring-effects-dur) var(--md-spring-effects); }
+input[type=checkbox]:active::before { width: 28px; height: 28px; }
+
+/* Page changes: shared-axis lift, the outgoing page just fades. */
+.view-pane:not([hidden]) { view-transition-name: page; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+::view-transition-old(page) { animation: md-fade-out var(--md-spring-fast-effects-dur) linear both; }
+::view-transition-new(page) { animation: md-page-in var(--md-spring-spatial-dur) var(--md-spring-spatial) both; }
+@keyframes md-fade-out { to { opacity: 0; } }
+@keyframes md-page-in { from { opacity: 0; transform: translateY(28px) scale(0.985); } }
+/* Theme changes: the new colours wash in from the rail. */
+.theme-switch .view-pane:not([hidden]) { view-transition-name: none; }
+.theme-switch::view-transition-new(root) { animation: md-wash var(--md-spring-slow-spatial-dur) var(--md-ease) both; }
+@keyframes md-wash { from { clip-path: circle(0% at 48px 100%); } to { clip-path: circle(150% at 48px 100%); } }
+
+/* Remap: the prompt is a floating toolbar on the 3D stage (Expressive floating toolbar). */
+.view3d .prompt {
+  position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%);
+  /* 120 px clear on each side: the Skin button sits bottom right, the credit bottom left. */
+  width: min(640px, calc(100% - 240px)); margin: 0; z-index: 2;
+  padding: 8px 8px 8px 24px; border-radius: var(--md-shape-xl);
+  background: color-mix(in srgb, var(--md-surface-container-high) 88%, transparent);
+  backdrop-filter: blur(16px) saturate(1.2);
+  box-shadow: var(--md-elev-3);
+  transition: background-color var(--md-spring-effects-dur) var(--md-spring-effects), width var(--md-spring-spatial-dur) var(--md-spring-spatial);
+}
+.view3d .prompt.active { background: var(--md-primary-container); color: var(--md-on-primary-container); width: min(760px, calc(100% - 240px)); }
+.view3d .prompt .prompt-text { font-size: 15px; flex: 1 1 16em; min-width: 0; }
+.view3d .mouse-targets { padding-bottom: 4px; }
+.view3d-credit { position: absolute; left: 20px; top: 24px; font-size: var(--fs-xs); color: var(--md-on-surface-variant); opacity: 0.7; max-width: 220px; line-height: var(--lh-xs); }
+.view3d-credit a { color: inherit; }
+.stage > .hint { display: none; }
+.view3d { min-height: 420px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; transition: none !important; }
+}
+
+/* fixes */
+.tab:hover, .tab:active { background-image: none; }
+
+
+/* 13 destinations: a denser rail (M3 allows 52 px items without labels wrapping). */
+.tabs { gap: 0; padding-top: 10px; }
+.rail-brand { width: 52px; height: 52px; margin-bottom: 12px; }
+.tab { min-height: 54px; gap: 2px; font-size: 11.5px; }
+.tab .indicator { height: 30px; }

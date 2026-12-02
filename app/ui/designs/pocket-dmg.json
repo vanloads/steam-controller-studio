@@ -1,0 +1,178 @@
+{
+  "id": "pocket-dmg",
+  "name": "Pocket DMG",
+  "description": "Inspired by classic late-80s handhelds: warm putty-grey shell, magenta A/B/X/Y, dark grey D-pad and sticks, and trackpads tinted like a four-tone green screen with a faint pixel grid.",
+  "note": "Steam and the Steam logo are trademarks of Valve Corporation; shown on the Steam button in this non-commercial, open-source project.",
+  "lighting": {
+    "exposure": 0.98,
+    "env": 0.7,
+    "envMap": "studio",
+    "toneMapping": "neutral",
+    "key": "#ffffff",
+    "keyIntensity": 1.5,
+    "rim": "#fff6e6",
+    "rimIntensity": 0.9,
+    "fill": "#ffffff",
+    "fillIntensity": 0.5,
+    "sky": "#ffffff",
+    "ground": "#5e5a50",
+    "hemi": 0.5
+  },
+  "socket": "#3a3833",
+  "interiorColor": "#100f0c",
+  "defaults": {
+    "color": "#7c7a86",
+    "finish": "satin"
+  },
+  "gradient": {
+    "type": "linear",
+    "angle": 90,
+    "parts": [
+      "@pads"
+    ],
+    "stops": [
+      {
+        "pos": 0,
+        "color": "#8e9b52"
+      },
+      {
+        "pos": 1,
+        "color": "#a9b46c"
+      }
+    ]
+  },
+  "parts": {
+    "Body": {
+      "color": "#c9c4b8",
+      "finish": "satin",
+      "roughness": 0.64,
+      "clearcoat": 0.06
+    },
+    "@pads": {
+      "color": "#8e9b52",
+      "finish": "satin",
+      "roughness": 0.4,
+      "clearcoat": 0.4,
+      "clearcoatRoughness": 0.2,
+      "pattern": {
+        "type": "grid",
+        "space": "uv",
+        "scale": 20,
+        "color": "#4f5f2c",
+        "opacity": 0.35,
+        "params": [
+          1.0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "@sticks": {
+      "color": "#34343a",
+      "finish": "soft",
+      "roughness": 0.82
+    },
+    "Dpad": {
+      "color": "#34343a",
+      "finish": "satin",
+      "roughness": 0.42,
+      "clearcoat": 0.25
+    },
+    "@abxy": {
+      "color": "#9b1f55",
+      "finish": "gloss",
+      "roughness": 0.28
+    },
+    "@sys": {
+      "color": "#7c7a86",
+      "finish": "soft",
+      "roughness": 0.75
+    },
+    "Steam": {
+      "color": "#7c7a86",
+      "finish": "satin",
+      "roughness": 0.45,
+      "decal": {
+        "motif": "legend",
+        "color": "#1f1f24"
+      }
+    },
+    "@shoulders": {
+      "color": "#b8b3a6",
+      "finish": "satin",
+      "roughness": 0.55
+    },
+    "@paddles": {
+      "color": "#b8b3a6",
+      "finish": "satin",
+      "roughness": 0.6
+    },
+    "A": {
+      "decal": {
+        "motif": "legend",
+        "color": "#efe9dc"
+      }
+    },
+    "B": {
+      "decal": {
+        "motif": "legend",
+        "color": "#efe9dc"
+      }
+    },
+    "X": {
+      "decal": {
+        "motif": "legend",
+        "color": "#efe9dc"
+      }
+    },
+    "Y": {
+      "decal": {
+        "motif": "legend",
+        "color": "#efe9dc"
+      }
+    },
+    "View": {
+      "decal": {
+        "motif": "legend",
+        "color": "#1f1f24"
+      }
+    },
+    "Menu": {
+      "decal": {
+        "motif": "legend",
+        "color": "#1f1f24"
+      }
+    },
+    "Qam": {
+      "decal": {
+        "motif": "legend",
+        "color": "#1f1f24"
+      }
+    },
+    "L4": {
+      "decal": {
+        "motif": "legend",
+        "ink": false
+      }
+    },
+    "L5": {
+      "decal": {
+        "motif": "legend",
+        "ink": false
+      }
+    },
+    "R4": {
+      "decal": {
+        "motif": "legend",
+        "ink": false
+      }
+    },
+    "R5": {
+      "decal": {
+        "motif": "legend",
+        "ink": false
+      }
+    }
+  }
+}

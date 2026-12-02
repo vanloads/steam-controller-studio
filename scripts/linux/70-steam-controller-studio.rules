@@ -1,0 +1,22 @@
+# Steam Controller Studio: lets the logged-in desktop user use the controller and Studio's
+# virtual keyboard / mouse without root. "uaccess" grants access to whoever owns the active
+# seat (systemd-logind), so it must be applied before 73-seat-late.rules (hence 70-).
+#
+# Install:
+#   sudo install -m 644 70-steam-controller-studio.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload && sudo udevadm trigger
+#   sudo modprobe uinput        # once; most distros load it on demand
+# Then unplug / replug the controller or puck (or log out and in). Check with:
+#   getfacl /dev/uinput /dev/hidraw*     (your user should be listed)
+#
+# Note: access to /dev/uinput lets programs run as you create input devices (type keys, move
+# the mouse). Steam's own "steam-devices" rules grant the same.
+
+# Steam Controller (2026), Valve vendor 28de: cable 1302, Bluetooth 1303, wireless puck 1304.
+# USB (cable, puck):
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="28de", ATTRS{idProduct}=="1302|1303|1304", TAG+="uaccess"
+# Bluetooth (no USB attributes; the HID device is named BUS:VENDOR:PRODUCT.N):
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", KERNELS=="*:28DE:1302.*|*:28DE:1303.*|*:28DE:1304.*", TAG+="uaccess"
+
+# Virtual keyboard / mouse output.
+KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"

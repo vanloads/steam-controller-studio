@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    name: Test (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # scpad (the virtual controller, its own public repo) goes where Cargo.toml expects it: ../scpad.
+      - uses: actions/checkout@v4
+        with:
+          repository: vanloads/scpad
+          ref: ef5e17a43a96e0868f2d05506a8f317d6af85c93
+          path: .scpad
+          persist-credentials: false
+      - name: Put scpad next to this repo
+        shell: bash
+        run: rm -rf ../scpad && mv .scpad ../scpad
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      # The repo isn't rustfmt-formatted, so there is no `cargo fmt --check` step yet.
+      # Clippy warnings are reported but don't fail the build.
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets
+
+      - name: Test
+        run: cargo test --workspace
+
+  linux:
+    name: Test (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # scpad (the virtual controller, its own public repo) goes where Cargo.toml expects it: ../scpad.
+      - uses: actions/checkout@v4
+        with:
+          repository: vanloads/scpad
+          ref: ef5e17a43a96e0868f2d05506a8f317d6af85c93
+          path: .scpad
+          persist-credentials: false
+      - name: Put scpad next to this repo
+        shell: bash
+        run: rm -rf ../scpad && mv .scpad ../scpad
+
+      - name: Install the Tauri / hidapi build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev libudev-dev build-essential pkg-config
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Test
+        run: cargo test --workspace
+
+      - name: Build the app
+        run: cargo build -p studio

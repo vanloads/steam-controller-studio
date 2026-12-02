@@ -1,0 +1,45 @@
+{
+  "id": "bloodline-sunset",
+  "name": "Bloodline Sunset",
+  "description": "A night-black overprint of neon line-work (chevrons, lightning, pills, diamonds and bursts with a ghosted echo) cut through to a blood-red, orange and violet sunset that runs under the whole controller; dark face buttons with sunset legends.",
+  "lighting": { "exposure": 1.1, "env": 0.7, "envMap": "studio", "toneMapping": "neutral",
+    "key": "#fff1e8", "keyIntensity": 1.4, "rim": "#ff3b5c", "rimIntensity": 1.3,
+    "fill": "#9a6bff", "fillIntensity": 0.4, "kick": "#ff7a1a", "kickIntensity": 0.9,
+    "sky": "#ffd9c8", "ground": "#10040c", "hemi": 0.25 },
+  "socket": "#0c0510",
+  "interiorColor": "#08030b",
+  "defaults": { "color": "#1a0d26", "finish": "satin", "roughness": 0.45 },
+  "gradient": {
+    "type": "linear", "angle": -90,
+    "stops": [
+      { "pos": 0.0, "color": "#7a3cff" },
+      { "pos": 0.3, "color": "#ff2d95" },
+      { "pos": 0.55, "color": "#ff2440" },
+      { "pos": 0.78, "color": "#ff7a1a" },
+      { "pos": 1.0, "color": "#ffd23f" }
+    ],
+    "parts": ["*", "-@abxy", "-@sys", "-Dpad", "-@sticks"],
+    "perPart": { "@pads": { "lift": 1.1 }, "@shoulders": { "offset": 0.1 }, "@paddles": { "offset": -0.1 } }
+  },
+  "parts": {
+    "*": { "pattern": { "type": "image", "src": "designs/patterns/bloodline-sunset.png", "space": "world", "scale": 46, "opacity": 1, "blend": "multiply", "emissive": 0.55 } },
+    "Body": { "finish": "satin", "roughness": 0.42, "clearcoat": 0.6, "clearcoatRoughness": 0.18 },
+    "@pads": { "finish": "soft", "roughness": 0.7,
+      "neon": { "color": "#ff2d95", "intensity": 0.5, "fresnel": 0, "rim": 1.0 } },
+    "@abxy,Dpad,@sys": { "color": "#160a20", "finish": "gloss", "roughness": 0.25, "pattern": null },
+    "@abxy": { "neon": { "color": "#ff2d95", "intensity": 0.55, "power": 3, "fresnel": 0.4, "rim": 0.8 } },
+    "A": { "decal": { "motif": "legend", "color": "#ffd23f" } },
+    "B": { "decal": { "motif": "legend", "color": "#ff4a5c" } },
+    "X": { "decal": { "motif": "legend", "color": "#27e6ff" } },
+    "Y": { "decal": { "motif": "legend", "color": "#ff7a1a" } },
+    "View": { "decal": { "motif": "legend", "color": "#ff8a3d" } },
+    "Menu": { "decal": { "motif": "legend", "color": "#ff8a3d" } },
+    "Qam": { "decal": { "motif": "legend", "color": "#ff8a3d" } },
+    "Steam": { "decal": { "motif": "legend", "color": "#ff2d95", "emissive": 0.35 },
+      "neon": { "color": "#ff2d95", "intensity": 0.5, "power": 3, "rim": 0.7 } },
+    "Dpad": { "neon": { "color": "#ff7a1a", "intensity": 0.35, "power": 3, "rim": 0.6 } },
+    "@sticks": { "color": "#140a1d", "finish": "soft", "roughness": 0.85, "pattern": null,
+      "neon": { "color": "#27e6ff", "intensity": 0.9, "fresnel": 0.2, "power": 4, "rim": 0.9 } },
+    "@shoulders": { "finish": "gloss", "roughness": 0.3 }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "id": "razz-shark",
+  "name": "Razz Shark",
+  "description": "A two-flavour gummy shark: see-through blue-raspberry shell melting into a milky white belly, bubblegum-pink jelly face buttons and shoulders, glossy navy sticks.",
+  "backdrop": { "top": "#e8f0f8", "mid": "#d2e2f2", "bottom": "#aac4e2", "glow": "rgba(255,255,255,0.7)", "halo": "rgba(40,150,255,0.16)", "vignette": 0.2, "shadow": "#0c2e5a", "shadowOpacity": 0.4 },
+  "lighting": { "exposure": 1.05, "env": 1.0, "keyIntensity": 1.4, "rim": "#c6e4ff", "rimIntensity": 1.0, "fillIntensity": 0.5, "hemi": 0.6, "sky": "#ffffff", "ground": "#3a5a8a" },
+  "interior": false,
+  "socket": "#0e3a78",
+  "defaults": { "color": "#ff9cc8", "finish": "translucent", "transmission": 0.5, "roughness": 0.32, "thickness": 0.004, "attenuationColor": "#ff4f9a", "attenuationDistance": 0.012 },
+  "gradient": {
+    "type": "linear", "angle": 90,
+    "stops": [ { "pos": 0, "color": "#eef4ff" }, { "pos": 0.34, "color": "#d6e8ff" }, { "pos": 0.52, "color": "#3fa0ff" }, { "pos": 1, "color": "#1a6dff" } ],
+    "parts": ["Body"]
+  },
+  "parts": {
+    "Body": { "finish": "translucent", "transmission": 0.9, "roughness": 0.12, "thickness": 0.006, "attenuationColor": "#1a74ff", "attenuationDistance": 0.04 },
+    "@sticks,Dpad": { "color": "#0f2a6e", "finish": "gloss", "transmission": 0, "roughness": 0.18 },
+    "@abxy,@shoulders,@paddles": { "color": "#ffa6cf" },
+    "A": { "decal": { "motif": "legend", "color": "#7a0f45" } },
+    "B": { "decal": { "motif": "legend", "color": "#7a0f45" } },
+    "X": { "decal": { "motif": "legend", "color": "#7a0f45" } },
+    "Y": { "decal": { "motif": "legend", "color": "#7a0f45" } },
+    "Steam": { "color": "#ffa6cf", "decal": { "motif": "legend", "color": "#7a0f45" } },
+    "View,Menu,Qam": { "color": "#cfe4ff", "attenuationColor": "#5aa8ff", "decal": { "motif": "legend", "color": "#0f2a6e" } },
+    "@pads": { "color": "#9fd0ff", "transmission": 0.6, "roughness": 0.3, "attenuationColor": "#2f8bff", "attenuationDistance": 0.014 }
+  }
+}

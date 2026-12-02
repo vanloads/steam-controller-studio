@@ -1,0 +1,19 @@
+{
+  "id": "atomic",
+  "name": "Atomic",
+  "description": "Smoky translucent purple shell (tinted transmission under a clearcoat), frosted lilac inputs, deep-purple sticks; the late-90s see-through classic.",
+  "backdrop": { "top": "#efeaf6", "mid": "#ddd4ec", "bottom": "#bfb2d6", "glow": "rgba(255,255,255,0.7)", "halo": "rgba(170,120,255,0.18)", "vignette": 0.2, "shadow": "#3b1f66", "shadowOpacity": 0.4 },
+  "lighting": { "exposure": 1.05, "env": 1.0, "keyIntensity": 1.4, "rim": "#d9c6ff", "rimIntensity": 1.0, "fillIntensity": 0.5, "hemi": 0.6, "sky": "#ffffff", "ground": "#7a62a6" },
+  "interior": false,
+  "socket": "#4a2a7a",
+  "defaults": { "color": "#b9a2ec", "finish": "translucent", "transmission": 0.55, "roughness": 0.35, "thickness": 0.004, "attenuationColor": "#8a5fd6", "attenuationDistance": 0.01 },
+  "parts": {
+    "Body": { "color": "#c4a8ff", "finish": "translucent", "transmission": 0.92, "roughness": 0.12, "thickness": 0.006, "attenuationColor": "#7a4bd0", "attenuationDistance": 0.03 },
+    "@sticks,Dpad": { "color": "#4b2a86", "finish": "gloss", "transmission": 0 },
+    "@abxy": { "color": "#c9b6f5" },
+    "A": { "decal": { "motif": "text", "text": "A", "color": "#3a1d6e", "size": 0.54, "weight": 800 } },
+    "B": { "decal": { "motif": "text", "text": "B", "color": "#3a1d6e", "size": 0.54, "weight": 800 } },
+    "X": { "decal": { "motif": "text", "text": "X", "color": "#3a1d6e", "size": 0.54, "weight": 800 } },
+    "Y": { "decal": { "motif": "text", "text": "Y", "color": "#3a1d6e", "size": 0.54, "weight": 800 } }
+  }
+}

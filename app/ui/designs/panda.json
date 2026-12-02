@@ -1,0 +1,23 @@
+{
+  "id": "panda",
+  "name": "Panda",
+  "description": "Two-tone: soft-white centre and black grips split by a hard-stop gradient, black inputs, white trackpads with black rings, white-on-black face glyphs.",
+  "backdrop": { "top": "#e4ebe3", "mid": "#d3ddd2", "bottom": "#b1bfb0", "glow": "rgba(255,255,255,0.6)", "vignette": 0.22, "shadow": "#1b2418", "shadowOpacity": 0.45 },
+  "lighting": { "exposure": 1.0, "env": 0.8, "keyIntensity": 1.5, "rim": "#ffffff", "rimIntensity": 1.0, "fillIntensity": 0.5, "hemi": 0.5, "sky": "#ffffff", "ground": "#4a5748" },
+  "socket": "#0c0c0d",
+  "defaults": { "color": "#18181b", "finish": "satin" },
+  "gradient": {
+    "type": "linear", "angle": 0,
+    "stops": [ { "pos": 0, "color": "#141416" }, { "pos": 0.25, "color": "#141416" }, { "pos": 0.262, "color": "#f2f2ef" }, { "pos": 0.738, "color": "#f2f2ef" }, { "pos": 0.75, "color": "#141416" }, { "pos": 1, "color": "#141416" } ],
+    "parts": ["Body"]
+  },
+  "parts": {
+    "Body": { "finish": "satin", "roughness": 0.55, "clearcoat": 0.3 },
+    "@pads": { "color": "#f2f2ef", "finish": "matte", "decal": { "motif": "ring", "color": "#18181b", "radius": 0.34, "width": 0.045 } },
+    "@abxy": { "finish": "gloss", "color": "#141416" },
+    "A": { "decal": { "motif": "text", "text": "A", "color": "#f2f2ef", "size": 0.54, "weight": 800 } },
+    "B": { "decal": { "motif": "text", "text": "B", "color": "#f2f2ef", "size": 0.54, "weight": 800 } },
+    "X": { "decal": { "motif": "text", "text": "X", "color": "#f2f2ef", "size": 0.54, "weight": 800 } },
+    "Y": { "decal": { "motif": "text", "text": "Y", "color": "#f2f2ef", "size": 0.54, "weight": 800 } }
+  }
+}

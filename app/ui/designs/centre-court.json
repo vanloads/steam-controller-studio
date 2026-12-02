@@ -1,0 +1,25 @@
+{
+  "id": "centre-court",
+  "name": "Centre Court",
+  "description": "A freshly mown grass court: striped lawn shell with chalk lines, tennis-white face buttons and trackpads, ball-yellow felt sticks and deep purple shoulders.",
+  "lighting": { "exposure": 1.1, "env": 0.8, "envMap": "room", "key": "#fffbe8", "keyIntensity": 1.6, "rim": "#f2ffe0", "rimIntensity": 0.9, "fill": "#ffffff", "fillIntensity": 0.5, "kick": "#ffffff", "kickIntensity": 0.4, "sky": "#f4fbff", "ground": "#1d3a18", "hemi": 0.5 },
+  "socket": "#0f200c",
+  "interiorColor": "#081206",
+  "defaults": { "color": "#f4f4ee", "finish": "satin" },
+  "parts": {
+    "Body": { "color": "#4f9a3c", "finish": "satin", "roughness": 0.6,
+      "pattern": { "type": "image", "src": "designs/patterns/grass-court.png", "space": "world", "scale": 220, "opacity": 1 } },
+    "@pads": { "color": "#f2f2ea", "finish": "satin", "roughness": 0.5 },
+    "@abxy": { "color": "#f6f6f0", "finish": "gloss" },
+    "A": { "decal": { "motif": "legend", "color": "#3b1a5e" } },
+    "B": { "decal": { "motif": "legend", "color": "#3b1a5e" } },
+    "X": { "decal": { "motif": "legend", "color": "#3b1a5e" } },
+    "Y": { "decal": { "motif": "legend", "color": "#3b1a5e" } },
+    "@sticks": { "color": "#d8ef3a", "finish": "soft", "roughness": 0.95, "sheen": 1 },
+    "Dpad": { "color": "#f6f6f0", "finish": "gloss" },
+    "Steam": { "color": "#3b1a5e", "finish": "gloss", "decal": { "motif": "legend", "color": "#f6f6f0" } },
+    "View,Menu,Qam": { "color": "#f6f6f0", "finish": "gloss", "decal": { "motif": "legend", "color": "#3b1a5e" } },
+    "@shoulders": { "color": "#3b1a5e", "finish": "gloss" },
+    "@paddles": { "color": "#2c5a24", "finish": "satin" }
+  }
+}

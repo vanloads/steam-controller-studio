@@ -1,0 +1,506 @@
+/* ======================================================================================
+   SteamOS look (default). An unofficial homage to the Steam Deck / Big Picture UI, drawn from
+   scratch: no Valve fonts, logos or artwork.
+
+   How it works: theme.js re-points the --md-* colour roles to a fixed Steam palette and sets
+   <html data-look="steam">. Everything below is scoped to that attribute, so the Material look
+   (style.css + expressive.css) is untouched when it is chosen. Feature pages keep using the
+   shared classes (.card, .seg, .switch, sliders ...) and pick the new look up for free.
+   ====================================================================================== */
+
+/* Parts of the shell that only the SteamOS side menu shows. */
+:root:not([data-look="steam"]) .brand-name,
+:root:not([data-look="steam"]) .rail-foot,
+:root:not([data-look="steam"]) .nav-head { display: none; }
+
+[data-look="steam"] {
+  /* ---- Steam tokens (the --md-* roles are set from theme.js; these are the extras) ---- */
+  --st-blue: #1a9fff;
+  --st-blue-hi: #47b4ff;
+  --st-blue-lo: #0e72d6;
+  --st-sky: #66c0f4;
+  --st-ink: #0e141b;                 /* text on light (focused) buttons */
+  --st-panel: #23262e;
+  --st-light: #dcdedf;               /* focused button fill */
+  --st-line: rgba(255, 255, 255, 0.07);
+  --st-text: #ffffff;
+  --st-text-2: #dcdedf;
+  --st-mute: #8b929a;
+  --st-focus: 0 0 0 2px var(--st-blue), 0 0 14px 2px rgba(26, 159, 255, 0.45);
+  --st-fast: 120ms;
+  --st-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+
+  /* Squarer shapes: Steam uses 2–4 px corners, pills only for toggles. */
+  --md-shape-xs: 2px;
+  --md-shape-sm: 3px;
+  --md-shape-md: 4px;
+  --md-shape-lg: 4px;
+  --md-shape-xl: 6px;
+  --md-font: "Roboto Flex", "Roboto", "Segoe UI", system-ui, sans-serif;
+  --md-elev-3: 0 12px 32px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4);
+  --accent-soft: rgba(26, 159, 255, 0.22);
+
+  /* Layout tokens (style.css) in Steam colours and corners. */
+  --r-field: 3px;
+  --text-help: var(--st-mute);
+  --text-label: var(--st-text-2);
+  --tag-bg: rgba(255, 255, 255, 0.07);
+  --info: var(--st-blue-hi);
+  --info-soft: rgba(26, 159, 255, 0.1);
+  --info-line: rgba(26, 159, 255, 0.32);
+  color-scheme: dark;
+}
+
+/* ---------------------------------------------------------------- canvas */
+[data-look="steam"] body {
+  grid-template-columns: 252px 1fr;
+  grid-template-rows: 60px 1fr;
+  font: 400 14px/20px var(--md-font);
+  letter-spacing: 0.1px;
+  color: var(--st-text-2);
+  /* Big Picture's deep blue-grey with a faint blue lift from the top. */
+  background:
+    radial-gradient(1200px 520px at 70% -180px, rgba(38, 92, 150, 0.32), transparent 70%),
+    linear-gradient(180deg, #1a2029 0%, #12151b 55%, #0e1014 100%) fixed;
+}
+[data-look="steam"] ::selection { background: rgba(26, 159, 255, 0.4); }
+[data-look="steam"] a { color: var(--st-sky); }
+[data-look="steam"] b, [data-look="steam"] strong { font-weight: 600; color: var(--st-text); }
+[data-look="steam"] * { scrollbar-color: #3d4450 transparent; }
+
+/* ---------------------------------------------------------------- side menu */
+[data-look="steam"] .tabs {
+  align-items: stretch;
+  gap: 2px;
+  padding: 18px 12px 14px;
+  background: linear-gradient(180deg, rgba(14, 17, 22, 0.92), rgba(9, 11, 14, 0.96));
+  border-right: 1px solid var(--st-line);
+  box-shadow: 8px 0 24px rgba(0, 0, 0, 0.25);
+  z-index: 1;
+}
+[data-look="steam"] .rail-brand {
+  clip-path: none; transform: none;
+  width: auto; height: auto; margin: 0 4px 10px; padding: 0 0 16px;
+  border-radius: 0; background: none; color: var(--st-text);
+  display: flex; align-items: center; gap: 12px;
+  border-bottom: 1px solid var(--st-line);
+}
+[data-look="steam"] .rail-brand:hover, [data-look="steam"] .rail-brand:hover .icon { transform: none; }
+/* Our own mark: a controller glyph on a Steam-blue tile (no Valve logo). */
+[data-look="steam"] .rail-brand .icon {
+  width: 40px; height: 40px; flex: none;
+  display: grid; place-items: center;
+  border-radius: 4px;
+  font-size: 26px;
+  color: #fff;
+  background: linear-gradient(145deg, var(--st-blue-hi), var(--st-blue-lo));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 4px 14px rgba(26, 159, 255, 0.35);
+}
+[data-look="steam"] .brand-name { font: 500 13px/16px var(--md-font); color: var(--st-mute); }
+[data-look="steam"] .brand-name b { display: block; font: 700 18px/22px var(--md-font); color: var(--st-text); letter-spacing: 0.2px; }
+
+[data-look="steam"] .nav-head {
+  margin: 12px 12px 4px;
+  font: 700 12px/16px var(--md-font);
+  letter-spacing: 0.4px;
+  color: var(--st-mute);
+}
+[data-look="steam"] .tab {
+  width: auto;
+  min-height: 38px;
+  flex-direction: row; gap: 14px;
+  padding: 0 12px;
+  border-radius: 4px;
+  font: 500 15px/20px var(--md-font);
+  letter-spacing: 0.1px;
+  color: #b8bcbf;
+  background: transparent;
+  text-align: left;
+  transition: background var(--st-fast) var(--st-ease), color var(--st-fast) var(--st-ease), box-shadow var(--st-fast) var(--st-ease);
+}
+[data-look="steam"] .tab .indicator { width: 24px; height: 24px; background: none !important; animation: none; }
+[data-look="steam"] .tab .icon { font-size: 22px; color: var(--st-mute); transition: color var(--st-fast) var(--st-ease); }
+[data-look="steam"] .tab .label { font-variation-settings: normal; }
+[data-look="steam"] .tab:hover { background: rgba(255, 255, 255, 0.06); color: var(--st-text); }
+[data-look="steam"] .tab.active {
+  color: var(--st-text);
+  background: linear-gradient(90deg, #3d4450, #333944);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+[data-look="steam"] .tab.active .icon { color: var(--st-text); font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24; }
+[data-look="steam"] .tab.active .label { font-weight: 600; font-variation-settings: normal; }
+/* Gamepad focus on a menu row: the row itself lights up, like the Deck. */
+[data-look="steam"] .tab:focus-visible { outline: none; background: var(--st-light); color: var(--st-ink); box-shadow: var(--st-focus); }
+[data-look="steam"] .tab:focus-visible .icon { color: var(--st-ink); }
+[data-look="steam"] .tab:focus-visible .indicator { outline: none; }
+
+[data-look="steam"] .rail-foot {
+  margin: 10px 4px 0; padding-top: 12px;
+  border-top: 1px solid var(--st-line);
+  font: 400 11px/15px var(--md-font);
+  color: #5d646d;
+}
+
+/* ---------------------------------------------------------------- top bar */
+[data-look="steam"] .topbar {
+  padding: 0 20px 0 32px;
+  background: transparent;
+  border-bottom: 1px solid var(--st-line);
+}
+[data-look="steam"] .topbar h1 {
+  font: 700 24px/30px var(--md-font);
+  font-variation-settings: normal;
+  letter-spacing: 0.1px;
+  color: var(--st-text);
+}
+/* Status reads like the Deck's top-right corner: quiet icons and text, no outlines. */
+[data-look="steam"] .status > span, [data-look="steam"] .topbar .chip, [data-look="steam"] .topbar [class*="profile-pill"] {
+  height: 30px;
+  border: none;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--st-text-2);
+  font: 500 13px/18px var(--md-font);
+}
+[data-look="steam"] .status .dot { background: #5d646d; }
+[data-look="steam"] .status .dot.on { background: var(--md-success); box-shadow: 0 0 8px var(--md-success); }
+[data-look="steam"] .status #status-text { background: none; }
+
+/* Sub-pages: plain text tabs next to the title, the active one underlined in Steam blue. */
+[data-look="steam"] .subtabs { gap: 2px; margin-left: 12px; align-self: stretch; }
+[data-look="steam"] .subtab {
+  height: 100%; padding: 0 14px; border-radius: 0;
+  font: 500 15px/20px var(--md-font); color: var(--st-mute);
+  background: transparent; box-shadow: inset 0 -3px 0 transparent;
+}
+[data-look="steam"] .subtab:hover { color: var(--st-text); background: rgba(255, 255, 255, 0.04); }
+[data-look="steam"] .subtab.active { color: var(--st-text); font-weight: 600; box-shadow: inset 0 -3px 0 var(--st-blue); }
+[data-look="steam"] .subtab:focus-visible { color: var(--st-ink); background: var(--st-light); box-shadow: var(--st-focus); }
+
+/* ---------------------------------------------------------------- pages */
+[data-look="steam"] .view-pane, [data-look="steam"] .feature-pane {
+  background: transparent;
+  border-radius: 0;
+}
+[data-look="steam"] .feature-page,
+[data-look="steam"] .audio-inner,
+[data-look="steam"] .lighting-inner { max-width: 1080px; margin: 0; padding: var(--sp-5) var(--sp-6) 48px; gap: var(--page-gap); }
+[data-look="steam"] .feature-page > h2, [data-look="steam"] .feature-page > h3 {
+  margin: var(--sp-2) 0 calc(-1 * var(--sp-1));
+  font: 700 var(--fs-h2)/24px var(--md-font);
+  color: var(--st-text);
+}
+/* Cards are flat Steam panels: one blue-grey layer, a hairline top light, rows inside. */
+[data-look="steam"] .card, [data-look="steam"] .clip, [data-look="steam"] .led-stage, [data-look="steam"] .led-controls {
+  background: linear-gradient(180deg, rgba(43, 48, 58, 0.92), rgba(33, 37, 45, 0.92));
+  border: none;
+  border-radius: var(--r-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 6px 18px rgba(0, 0, 0, 0.18);
+  padding: var(--card-pad);
+}
+[data-look="steam"] .card .card { background: rgba(0, 0, 0, 0.18); box-shadow: none; }
+[data-look="steam"] .card h2, [data-look="steam"] .card h3,
+[data-look="steam"] .feature-page .card h2, [data-look="steam"] .feature-page .card h3 {
+  margin: 0;
+  font: 700 var(--fs-h3)/22px var(--md-font);
+  font-variation-settings: normal;
+  letter-spacing: 0.1px;
+  color: var(--st-text);
+}
+[data-look="steam"] .hint, [data-look="steam"] .empty, [data-look="steam"] .note,
+[data-look="steam"] .wave-hint, [data-look="steam"] .clip-meta, [data-look="steam"] .clip-sel { color: var(--text-help); font-size: var(--fs-sm); line-height: var(--lh-sm); }
+[data-look="steam"] .note { border-top: 1px solid var(--st-line); }
+[data-look="steam"] .control-label { color: var(--text-label); font: 500 var(--fs-md)/var(--lh-md) var(--md-font); letter-spacing: 0.1px; }
+[data-look="steam"] .control-label span { color: var(--st-blue); font-weight: 600; }
+
+/* ---------------------------------------------------------------- buttons */
+:where([data-look="steam"]) button {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 3px;
+  background: #3d4450;
+  color: var(--st-text);
+  font: 500 14px/20px var(--md-font);
+  letter-spacing: 0.2px;
+  transition: background var(--st-fast) var(--st-ease), color var(--st-fast) var(--st-ease), box-shadow var(--st-fast) var(--st-ease), transform 80ms var(--st-ease);
+}
+:where([data-look="steam"]) button:hover { background-image: none; background-color: #4b5361; }
+:where([data-look="steam"]) button:active:not(:disabled) { border-radius: 3px; transform: scale(0.98); background-image: none; }
+:where([data-look="steam"]) button.big { height: var(--ctl-h-lg); padding: 0 28px; font-size: var(--fs-lg); border-radius: 3px; }
+:where([data-look="steam"]) button.primary {
+  background: linear-gradient(180deg, var(--st-blue-hi) -20%, var(--st-blue) 45%, var(--st-blue-lo) 130%);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+:where([data-look="steam"]) button.primary:hover { background: linear-gradient(180deg, #6cc4ff -20%, var(--st-blue-hi) 60%, var(--st-blue) 130%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+:where([data-look="steam"]) button.ghost { background: rgba(255, 255, 255, 0.08); color: var(--st-text); border: none; }
+:where([data-look="steam"]) button.ghost:hover { background: #4b5361; }
+:where([data-look="steam"]) button.text { background: transparent; color: var(--st-sky); }
+:where([data-look="steam"]) button.text:hover { background: rgba(255, 255, 255, 0.06); }
+[data-look="steam"] .icon-btn { width: 40px; padding: 0; background: rgba(255, 255, 255, 0.07); color: var(--st-text-2); border-radius: 3px; }
+[data-look="steam"] .icon-btn.on { background: var(--st-blue); color: #fff; }
+[data-look="steam"] .icon-btn:active:not(:disabled) { border-radius: 3px; }
+:where([data-look="steam"]) button:disabled { opacity: 0.4; }
+
+/* ---------------------------------------------------------------- focus (gamepad ring) */
+/* One rule for everything: a Steam-blue ring with a soft glow. Buttons also fill light, the way
+   a focused button does on the Deck, so focus is obvious from the couch. */
+[data-look="steam"] :focus-visible { outline: none; box-shadow: var(--st-focus); }
+[data-look="steam"] button:focus-visible:not(.primary):not(.tab) { background: var(--st-light); color: var(--st-ink); box-shadow: var(--st-focus); }
+[data-look="steam"] button:focus-visible:not(.primary) .icon { color: var(--st-ink); }
+[data-look="steam"] button:focus-visible:not(.primary) small { color: inherit; opacity: 0.72; }
+[data-look="steam"] button.primary:focus-visible { background: linear-gradient(180deg, #7dcbff -20%, var(--st-blue-hi) 60%, var(--st-blue) 130%); box-shadow: var(--st-focus), inset 0 0 0 1px rgba(255, 255, 255, 0.6); }
+[data-look="steam"] summary:focus-visible { border-radius: 3px; }
+[data-look="steam"] label[tabindex]:focus-visible { box-shadow: var(--st-focus); }
+
+/* ---------------------------------------------------------------- segmented (Steam tab strip) */
+[data-look="steam"] .seg {
+  border: none;
+  border-radius: 4px;
+  padding: 3px;
+  gap: 2px;
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+[data-look="steam"] .seg button, [data-look="steam"] .seg button:active {
+  height: 34px; padding: 0 14px;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--st-mute);
+  font-weight: 600;
+}
+[data-look="steam"] .seg button + button { border-left: none; }
+[data-look="steam"] .seg button:hover { color: var(--st-text); background: rgba(255, 255, 255, 0.06); }
+[data-look="steam"] .seg button.on { background: #3d4450; color: var(--st-text); box-shadow: inset 0 -2px 0 var(--st-blue), 0 1px 3px rgba(0, 0, 0, 0.4); }
+[data-look="steam"] .seg button.on::before { content: none; }
+[data-look="steam"] .seg button:focus-visible { background: var(--st-light); color: var(--st-ink); }
+
+/* ---------------------------------------------------------------- toggles (Deck style) */
+:where([data-look="steam"]) input[type=checkbox] {
+  width: 46px; height: 24px;
+  border: none;
+  border-radius: 12px;
+  background: #0b0d11;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 1px 3px rgba(0, 0, 0, 0.5);
+  transition: background var(--st-fast) var(--st-ease), box-shadow var(--st-fast) var(--st-ease);
+}
+:where([data-look="steam"]) input[type=checkbox]::before {
+  left: 3px; width: 18px; height: 18px;
+  background: #8b929a;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  transition: left 140ms var(--st-ease), background var(--st-fast) var(--st-ease);
+}
+:where([data-look="steam"]) input[type=checkbox]:checked { background: var(--st-blue); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25); }
+:where([data-look="steam"]) input[type=checkbox]:checked::before { left: 25px; width: 18px; height: 18px; background: #fff; }
+:where([data-look="steam"]) input[type=checkbox]:active::before { width: 18px; height: 18px; }
+:where([data-look="steam"]) input[type=checkbox]:hover::before { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
+[data-look="steam"] input[type=checkbox]:focus-visible { outline: none; box-shadow: var(--st-focus); }
+
+/* Settings rows: label left, control right, hairline between rows, big hit area. */
+[data-look="steam"] .switch {
+  min-height: 52px;
+  margin: 0;
+  padding: 6px 0;
+  border-radius: 0;
+  font: 500 var(--fs-lg)/var(--lh-md) var(--md-font);
+  color: var(--st-text);
+  transition: background var(--st-fast) var(--st-ease), box-shadow var(--st-fast) var(--st-ease);
+}
+[data-look="steam"] .switch + .switch { box-shadow: 0 -1px 0 var(--st-line); }
+/* The hover / focus fill reaches 10 px past the row on both sides without widening it (no overflow). */
+[data-look="steam"] .switch:hover { --sw-fill: rgba(255, 255, 255, 0.04); }
+[data-look="steam"] .switch:focus-within:has(:focus-visible) { --sw-fill: rgba(26, 159, 255, 0.1); }
+[data-look="steam"] .switch:is(:hover, :focus-within:has(:focus-visible)) { background: var(--sw-fill); box-shadow: -10px 0 0 var(--sw-fill), 10px 0 0 var(--sw-fill); }
+
+/* ---------------------------------------------------------------- sliders (Deck style) */
+:where([data-look="steam"]) input[type=range] { height: 28px; }
+:where([data-look="steam"]) input[type=range]::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--st-blue) var(--pct), #0b0d11 var(--pct));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+:where([data-look="steam"]) input[type=range]::-webkit-slider-thumb {
+  width: 20px; height: 20px; margin-top: -7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #ffffff, #c9ced3);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+  transition: box-shadow var(--st-fast) var(--st-ease), transform var(--st-fast) var(--st-ease);
+}
+:where([data-look="steam"]) input[type=range]:hover::-webkit-slider-thumb { box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6), 0 0 0 6px rgba(255, 255, 255, 0.08); }
+[data-look="steam"] input[type=range]:focus-visible { box-shadow: none; }
+[data-look="steam"] input[type=range]:focus-visible::-webkit-slider-thumb { transform: scale(1.15); box-shadow: 0 0 0 2px var(--st-blue), 0 0 14px 3px rgba(26, 159, 255, 0.6); }
+
+/* ---------------------------------------------------------------- fields */
+:where([data-look="steam"]) :is(select, input[type=text], input[type=number], input[type=search], input:not([type])) {
+  height: 40px;
+  border: none;
+  border-radius: 3px;
+  background: #0e1116;
+  color: var(--st-text);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+[data-look="steam"] select:focus, [data-look="steam"] input[type=text]:focus, [data-look="steam"] input[type=number]:focus,
+[data-look="steam"] input[type=search]:focus, [data-look="steam"] input:not([type]):focus {
+  border: none; padding: 0 12px; outline: none; box-shadow: var(--st-focus);
+}
+:where([data-look="steam"]) select option { background: #23262e; }
+:where([data-look="steam"]) input[type=color]::-webkit-color-swatch { border: 2px solid rgba(255, 255, 255, 0.15); }
+
+/* ---------------------------------------------------------------- toast (Steam notification) */
+[data-look="steam"] .toast {
+  left: auto; right: 24px; transform: none;
+  border-radius: 4px;
+  padding: 14px 18px 14px 16px;
+  background: linear-gradient(180deg, #2c313b, #23262e);
+  color: var(--st-text);
+  border-left: 3px solid var(--st-blue);
+  box-shadow: var(--md-elev-3);
+  animation: st-toast 180ms var(--st-ease) both;
+}
+@keyframes st-toast { from { opacity: 0; transform: translateX(24px); } }
+
+/* ---------------------------------------------------------------- Remap page */
+[data-look="steam"] .layout { grid-template-columns: minmax(0, 1fr) clamp(360px, 24vw, 460px); }
+[data-look="steam"] .stage { padding: 20px 20px 20px 32px; }
+[data-look="steam"] .view3d {
+  border-radius: 6px;
+  background:
+    radial-gradient(ellipse 60% 55% at 50% 42%, rgba(26, 159, 255, 0.16), transparent 70%),
+    linear-gradient(180deg, #161b23 0%, #0c0e12 100%);
+  box-shadow: inset 0 0 0 1px var(--st-line), 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+[data-look="steam"] .view3d-buttons .seg, [data-look="steam"] .view3d-buttons .icon-btn { background: rgba(14, 17, 22, 0.75); backdrop-filter: blur(10px); }
+[data-look="steam"] .view3d-buttons .icon-btn.on { background: var(--st-blue); color: #fff; }
+[data-look="steam"] .view3d-buttons .icon-btn { width: 40px; height: 40px; }
+[data-look="steam"] .view3d-buttons .seg button { height: 34px; }
+[data-look="steam"] .view3d-credit { color: var(--st-mute); }
+[data-look="steam"] .view3d .prompt {
+  border-radius: 4px;
+  padding: 8px 8px 8px 20px;
+  background: rgba(20, 24, 31, 0.86);
+  backdrop-filter: blur(16px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), var(--md-elev-3);
+  transition: background var(--st-fast) var(--st-ease);
+}
+[data-look="steam"] .view3d .prompt.active { background: rgba(15, 52, 86, 0.92); color: #fff; box-shadow: inset 0 0 0 1px rgba(26, 159, 255, 0.55), var(--md-elev-3); }
+[data-look="steam"] .prompt-text { color: var(--st-text); font-weight: 500; }
+[data-look="steam"] .mouse-targets button { border: none; background: rgba(255, 255, 255, 0.1); border-radius: 3px; }
+[data-look="steam"] .skin-fab {
+  height: 48px; padding: 0 18px 0 14px;
+  border-radius: 4px;
+  background: rgba(20, 24, 31, 0.86); color: var(--st-text);
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), var(--md-elev-3);
+}
+[data-look="steam"] .skin-fab:hover { background: #3d4450; }
+[data-look="steam"] .skin-sheet {
+  border-radius: 4px;
+  background: #1f232b;
+  border: 1px solid var(--st-line);
+  animation: st-rise 160ms var(--st-ease) both;
+}
+[data-look="steam"] .skin-sheet h3 { font: 700 18px/24px var(--md-font); color: var(--st-text); }
+[data-look="steam"] .skin-presets button, [data-look="steam"] .skin-presets button:hover { background: none; }
+[data-look="steam"] .skin-presets .swatch { border-radius: 4px; }
+[data-look="steam"] .skin-presets button.on .swatch, [data-look="steam"] .skin-designs button.on { outline: 2px solid var(--st-blue); }
+[data-look="steam"] .skin-designs button { border-radius: 4px; background: #2c313b; }
+[data-look="steam"] .dc-list button { background: none; border-radius: 3px; }
+[data-look="steam"] .dc-list button.on { background: #3d4450; color: #fff; }
+
+/* The Remaps column is a quick-access panel: darker, docked to the right edge, rows inside. */
+[data-look="steam"] .side {
+  border-radius: 0;
+  padding: var(--card-pad);
+  background: linear-gradient(180deg, rgba(14, 17, 22, 0.85), rgba(11, 13, 17, 0.92));
+  border-left: 1px solid var(--st-line);
+}
+[data-look="steam"] .side h2 {
+  font: 700 18px/24px var(--md-font);
+  font-variation-settings: normal;
+  color: var(--st-text);
+  margin: 0 0 12px;
+}
+[data-look="steam"] .side .switch { font-size: var(--fs-md); }
+/* Below 1100 px the 3D view and the Remaps column don't both fit: the column moves under the view. */
+@media (max-width: 1100px) {
+  [data-look="steam"] .layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; align-content: start; }
+  [data-look="steam"] .side { border-left: none; border-top: 1px solid var(--st-line); overflow: visible; }
+  [data-look="steam"] .stage { padding: var(--sp-5) var(--sp-6) var(--sp-4); min-height: 520px; }
+}
+[data-look="steam"] .bindings { gap: 2px; }
+[data-look="steam"] .bindings li,
+[data-look="steam"] .bindings li:first-child,
+[data-look="steam"] .bindings li:last-child {
+  min-height: 52px;
+  border-radius: 3px;
+  background: #23262e;
+}
+[data-look="steam"] .bindings li:hover { background: #2c313b; }
+[data-look="steam"] .bindings .from { font: 600 15px/20px var(--md-font); color: var(--st-text); }
+[data-look="steam"] .bindings .to { color: var(--st-sky); }
+[data-look="steam"] .bindings button { height: 32px; background: transparent; color: var(--md-error); }
+
+/* ---------------------------------------------------------------- Haptic audio / Lighting */
+[data-look="steam"] .drop {
+  border: 2px dashed rgba(255, 255, 255, 0.14);
+  border-radius: 4px;
+  background: rgba(14, 17, 22, 0.5);
+}
+[data-look="steam"] .drop:hover, [data-look="steam"] .drop.over { border-color: var(--st-blue); background: rgba(26, 159, 255, 0.08); }
+[data-look="steam"] .drop-title { font: 600 20px/28px var(--md-font); color: var(--st-text); }
+[data-look="steam"] .wave { border-radius: 3px; background: #0b0d11; }
+[data-look="steam"] .led-preview { background: radial-gradient(circle, #161b23, #0b0d11); box-shadow: inset 0 0 0 1px var(--st-line); }
+[data-look="steam"] .swatches button, [data-look="steam"] .swatches button:hover, [data-look="steam"] .swatches button:focus-visible { border-radius: 4px; background: var(--c); }
+[data-look="steam"] .swatches button.on { outline: 2px solid #fff; outline-offset: 3px; }
+
+/* ---------------------------------------------------------------- shared lists in feature pages */
+[data-look="steam"] .set-opt, [data-look="steam"] .si-item {
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.04);
+}
+[data-look="steam"] .set-opt:hover, [data-look="steam"] .si-item:hover { background: rgba(255, 255, 255, 0.08); }
+[data-look="steam"] .set-opt.on, [data-look="steam"] .si-item.on { background: #3d4450; color: #fff; }
+[data-look="steam"] .set-opt.on .icon { color: var(--st-blue); }
+[data-look="steam"] .set-opt:focus-visible.on .icon { color: var(--st-blue-lo); }
+[data-look="steam"] .si-tools input[type=search], [data-look="steam"] .si-actions select { border-radius: 3px; }
+[data-look="steam"] .si-warn { border-radius: 3px; }
+[data-look="steam"] .prof-card.active { box-shadow: 0 0 0 2px var(--st-blue), 0 0 22px rgba(26, 159, 255, 0.25); }
+[data-look="steam"] .prof-name { border-radius: 3px; }
+[data-look="steam"] .prof-pill { border-radius: 3px; }
+
+/* ---------------------------------------------------------------- motion */
+/* Steam moves quickly and plainly: short fades and small slides, no springs or shape morphs. */
+[data-look="steam"]::view-transition-old(page) { animation: md-fade-out 90ms linear both; }
+[data-look="steam"]::view-transition-new(page) { animation: st-page-in 200ms var(--st-ease) both; }
+@keyframes st-page-in { from { opacity: 0; transform: translateX(14px); } }
+@keyframes st-rise { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) {
+  [data-look="steam"] *, [data-look="steam"] *::before { animation: none !important; transition: none !important; }
+}
+
+/* Focused option rows get the light Steam fill: keep every line of text dark on it. */
+[data-look="steam"] :is(.set-opt, .si-item):focus-visible,
+[data-look="steam"] :is(.set-opt, .si-item):focus-visible :is(small, span, b, .grow) { color: var(--st-ink); }
+[data-look="steam"] :is(.set-opt, .si-item):focus-visible small { opacity: 0.75; }
+
+/* ---------------------------------------------------------------- text fit (2026-11-22 audit) */
+/* The hairline between stacked switch rows, not between switches sitting side by side. */
+[data-look="steam"] :is(.gy-checks, .tn-checks, .hx-actions, .si-actions, .ov-row, .row-2, .dg-head) > .switch + .switch,
+[data-look="steam"] .row-2 > .switch { box-shadow: none; }
+/* Layer headings in the remap list are labels, not rows. */
+[data-look="steam"] .bindings li.layer-head { min-height: 0; background: none; padding: 12px 4px 4px; }
+[data-look="steam"] .bindings li.layer-head:hover { background: none; }
+/* Segmented strips wrap onto a second line rather than clip a label. */
+[data-look="steam"] .seg { flex-wrap: wrap; }
+[data-look="steam"] .si-item small { font-weight: 400; }
+/* Groups of choices that sit on a picture (Skin Maker preview) get the same dark glass as the 3D view's. */
+[data-look="steam"] .sm-viewbar .seg { background: rgba(14, 17, 22, 0.8); backdrop-filter: blur(10px); }
+/* Toggle buttons that are on (several can be): the segmented "on" look. */
+[data-look="steam"] :is(.hx-chips, .tp-keys, .tn-presets) button.on { background: #3d4450; color: var(--st-text); box-shadow: inset 0 -2px 0 var(--st-blue); }
+/* Badge colours: info (default), editing (blue fill), running (green). */
+[data-look="steam"] .gm-badge.edit { color: #fff; background: var(--st-blue-lo); box-shadow: none; }
+[data-look="steam"] .gm-badge.run { color: var(--md-success); background: rgba(91, 204, 109, 0.12); box-shadow: inset 0 0 0 1px rgba(91, 204, 109, 0.35); }
+
+/* Brand mark (brand/logo-mark.svg): two tilted trackpads, no tile in the SteamOS look. */
+[data-look="steam"] .rail-brand .brand-mark { width: 40px; height: 40px; flex: none; color: var(--st-text); }

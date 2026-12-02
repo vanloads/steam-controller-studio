@@ -1,0 +1,22 @@
+{
+  "id": "cherry-drop",
+  "name": "Cherry Drop",
+  "description": "A cherry gummy you could almost bite: deep see-through red shell under a wet clearcoat, frosted pink-white face buttons with cherry legends, glossy black-cherry sticks and D-pad.",
+  "backdrop": { "top": "#f6eaec", "mid": "#ecd4d8", "bottom": "#d6b0b6", "glow": "rgba(255,255,255,0.7)", "halo": "rgba(255,60,90,0.16)", "vignette": 0.2, "shadow": "#5a0f1c", "shadowOpacity": 0.4 },
+  "lighting": { "exposure": 1.05, "env": 1.0, "keyIntensity": 1.45, "rim": "#ffc6cf", "rimIntensity": 1.0, "fillIntensity": 0.5, "hemi": 0.6, "sky": "#ffffff", "ground": "#8a3a48" },
+  "interior": false,
+  "socket": "#6a0f20",
+  "defaults": { "color": "#f2a6b4", "finish": "translucent", "transmission": 0.5, "roughness": 0.38, "thickness": 0.004, "attenuationColor": "#e0405c", "attenuationDistance": 0.012 },
+  "parts": {
+    "Body": { "color": "#ff4a62", "finish": "translucent", "transmission": 0.92, "roughness": 0.1, "thickness": 0.006, "attenuationColor": "#c3001f", "attenuationDistance": 0.022 },
+    "@sticks,Dpad": { "color": "#5a0716", "finish": "gloss", "transmission": 0, "roughness": 0.18 },
+    "@abxy": { "color": "#ffd9df" },
+    "A": { "decal": { "motif": "legend", "color": "#8a0a22" } },
+    "B": { "decal": { "motif": "legend", "color": "#8a0a22" } },
+    "X": { "decal": { "motif": "legend", "color": "#8a0a22" } },
+    "Y": { "decal": { "motif": "legend", "color": "#8a0a22" } },
+    "Steam": { "color": "#ffd9df", "decal": { "motif": "legend", "color": "#8a0a22" } },
+    "View,Menu,Qam": { "color": "#ffc2cc", "decal": { "motif": "legend", "color": "#8a0a22" } },
+    "@pads": { "color": "#ff7d90", "transmission": 0.6, "roughness": 0.3, "attenuationColor": "#d01838", "attenuationDistance": 0.01 }
+  }
+}

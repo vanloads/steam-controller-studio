@@ -1,0 +1,13 @@
+target/
+node_modules/
+app/src-tauri/gen/
+__pycache__/
+*.pyc
+*.local.*
+.claude/
+.env
+*.pem
+*.pfx
+*.stl
+*.stp
+*.step

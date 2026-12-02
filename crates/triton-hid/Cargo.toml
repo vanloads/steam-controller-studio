@@ -1,0 +1,11 @@
+[package]
+name = "triton-hid"
+description = "Raw HID access to the 2026 Steam Controller (Triton) and its puck (Proteus)"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+hidapi.workspace = true
+anyhow.workspace = true
+serde.workspace = true

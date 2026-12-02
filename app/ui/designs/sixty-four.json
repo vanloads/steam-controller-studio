@@ -1,0 +1,149 @@
+{
+  "id": "sixty-four",
+  "name": "Sixty-Four",
+  "description": "Inspired by classic mid-90s three-prong console pads: mid grey shell, blue A, green B, yellow X/Y like the camera buttons, a red Menu (start) button, grey D-pad and sticks.",
+  "note": "Steam and the Steam logo are trademarks of Valve Corporation; shown on the Steam button in this non-commercial, open-source project.",
+  "lighting": {
+    "exposure": 1.0,
+    "env": 0.75,
+    "envMap": "studio",
+    "toneMapping": "neutral",
+    "key": "#ffffff",
+    "keyIntensity": 1.5,
+    "rim": "#f0f0ff",
+    "rimIntensity": 0.9,
+    "fill": "#ffffff",
+    "fillIntensity": 0.5,
+    "sky": "#ffffff",
+    "ground": "#4a4a52",
+    "hemi": 0.5
+  },
+  "socket": "#2d2d32",
+  "interiorColor": "#0e0e10",
+  "defaults": {
+    "color": "#6f6f76",
+    "finish": "satin"
+  },
+  "parts": {
+    "Body": {
+      "color": "#8e8e94",
+      "finish": "satin",
+      "roughness": 0.58,
+      "clearcoat": 0.1
+    },
+    "@pads": {
+      "color": "#7c7c83",
+      "finish": "matte",
+      "roughness": 0.66
+    },
+    "@sticks": {
+      "color": "#a7a7ad",
+      "finish": "soft",
+      "roughness": 0.8
+    },
+    "Dpad": {
+      "color": "#6f6f76",
+      "finish": "satin",
+      "roughness": 0.42,
+      "clearcoat": 0.25
+    },
+    "@abxy": {
+      "finish": "gloss",
+      "roughness": 0.28
+    },
+    "A": {
+      "color": "#2f55c8",
+      "decal": {
+        "motif": "legend",
+        "color": "#eef2ff"
+      }
+    },
+    "B": {
+      "color": "#1f9a4c",
+      "decal": {
+        "motif": "legend",
+        "color": "#f0fff4"
+      }
+    },
+    "X": {
+      "color": "#f2c200",
+      "decal": {
+        "motif": "legend",
+        "color": "#4a3a00"
+      }
+    },
+    "Y": {
+      "color": "#f2c200",
+      "decal": {
+        "motif": "legend",
+        "color": "#4a3a00"
+      }
+    },
+    "@sys": {
+      "color": "#6f6f76",
+      "finish": "satin",
+      "roughness": 0.5
+    },
+    "Menu": {
+      "color": "#d2252c",
+      "finish": "gloss",
+      "roughness": 0.3,
+      "decal": {
+        "motif": "legend",
+        "color": "#fff0ee"
+      }
+    },
+    "@shoulders": {
+      "color": "#7c7c83",
+      "finish": "satin",
+      "roughness": 0.5
+    },
+    "@paddles": {
+      "color": "#7c7c83",
+      "finish": "satin",
+      "roughness": 0.6
+    },
+    "Steam": {
+      "decal": {
+        "motif": "legend",
+        "color": "#ececf0"
+      }
+    },
+    "View": {
+      "decal": {
+        "motif": "legend",
+        "color": "#ececf0"
+      }
+    },
+    "Qam": {
+      "decal": {
+        "motif": "legend",
+        "color": "#ececf0"
+      }
+    },
+    "L4": {
+      "decal": {
+        "motif": "legend",
+        "ink": false
+      }
+    },
+    "L5": {
+      "decal": {
+        "motif": "legend",
+        "ink": false
+      }
+    },
+    "R4": {
+      "decal": {
+        "motif": "legend",
+        "ink": false
+      }
+    },
+    "R5": {
+      "decal": {
+        "motif": "legend",
+        "ink": false
+      }
+    }
+  }
+}

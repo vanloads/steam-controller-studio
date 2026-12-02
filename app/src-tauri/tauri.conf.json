@@ -1,0 +1,42 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Steam Controller Studio",
+  "version": "0.1.0",
+  "identifier": "dev.local.steam-controller-studio",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      { "title": "Steam Controller Studio", "width": 1360, "height": 800, "minWidth": 900, "minHeight": 600, "visible": false }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'",
+      "dangerousDisableAssetCspModification": ["style-src"]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "msi"],
+    "publisher": "vanloads",
+    "copyright": "Copyright (c) 2026 vanloads. Code GPL-3.0; Valve-derived assets CC BY-NC-SA 4.0.",
+    "homepage": "https://github.com/vanloads/steam-controller-studio",
+    "category": "Utility",
+    "shortDescription": "Remapper and companion app for the 2026 Steam Controller",
+    "longDescription": "Unofficial open-source companion app for the 2026 Steam Controller: remapping to keys, mouse and a virtual Xbox pad, per-game profiles, trackpad and gyro mouse, haptics, LED colour, diagnostics, a live 3D controller and printable vinyl skins. Not affiliated with Valve.",
+    "license": "GPL-3.0-only",
+    "licenseFile": "../../LICENSE",
+    "resources": { "../../LICENSE": "LICENSE.txt", "../ui/legal/THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md" },
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico", "icons/icon.png"],
+    "windows": {
+      "digestAlgorithm": "sha256",
+      "timestampUrl": "http://timestamp.digicert.com",
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "displayLanguageSelector": false
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "carbon-volt",
+  "name": "Carbon + Volt",
+  "description": "Clear-coated 2x2 twill carbon shell, volt-yellow face buttons and triggers, black sticks with volt edge glow, finer carbon on the trackpads.",
+  "backdrop": { "top": "#1d1f1c", "mid": "#121411", "bottom": "#090a08", "glow": "rgba(212,255,31,0.16)", "vignette": 0.55, "shadow": "#000000", "shadowOpacity": 0.85 },
+  "lighting": { "exposure": 1.2, "env": 1.4, "keyIntensity": 1.5, "rim": "#e6ff8a", "rimIntensity": 1.1, "fillIntensity": 0.6, "hemi": 0.25, "ground": "#0a0c06" },
+  "socket": "#050505",
+  "defaults": { "color": "#1a1b1d", "finish": "satin" },
+  "parts": {
+    "Body": { "finish": "gloss", "roughness": 0.4, "clearcoat": 1, "clearcoatRoughness": 0.06,
+      "pattern": { "type": "carbon", "space": "world", "scale": 2.2, "colorA": "#08090a", "colorB": "#4a4e55" } },
+    "@pads": { "finish": "gloss", "roughness": 0.4, "pattern": { "type": "carbon", "space": "uv", "scale": 26, "colorA": "#08090a", "colorB": "#33363b" },
+      "neon": { "color": "#d4ff1f", "intensity": 0.6, "fresnel": 0, "rim": 0.7 } },
+    "@abxy,@triggers": { "color": "#cdf51c", "finish": "gloss", "roughness": 0.3 },
+    "@bumpers,@paddles": { "color": "#24262a", "finish": "satin" },
+    "@sticks": { "color": "#141517", "finish": "soft", "neon": { "color": "#d4ff1f", "intensity": 0.9, "fresnel": 0.3, "power": 5, "rim": 0.9 } },
+    "Dpad,@sys": { "color": "#2a2c30", "finish": "satin" },
+    "A": { "decal": { "motif": "text", "text": "A", "color": "#111208", "size": 0.56, "weight": 900 } },
+    "B": { "decal": { "motif": "text", "text": "B", "color": "#111208", "size": 0.56, "weight": 900 } },
+    "X": { "decal": { "motif": "text", "text": "X", "color": "#111208", "size": 0.56, "weight": 900 } },
+    "Y": { "decal": { "motif": "text", "text": "Y", "color": "#111208", "size": 0.56, "weight": 900 } }
+  }
+}

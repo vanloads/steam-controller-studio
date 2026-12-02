@@ -1,0 +1,29 @@
+{
+  "id": "synthwave-grid",
+  "name": "Synthwave Grid",
+  "description": "Gloss midnight shell laser-etched with a glowing magenta grid and cyan fresnel edges; sunset-gradient buttons, striped-sun trackpads.",
+  "backdrop": { "top": "#07041a", "mid": "#140a33", "bottom": "#2a0a3a", "glow": "rgba(255,60,170,0.5)", "halo": "rgba(80,60,255,0.12)", "vignette": 0.55, "shadow": "#000000", "shadowOpacity": 0.8 },
+  "lighting": { "exposure": 1.05, "env": 0.7, "keyIntensity": 1.3, "key": "#e8e6ff", "rim": "#00e5ff", "rimIntensity": 1.6, "kick": "#ff3cac", "kickIntensity": 1.0, "fillIntensity": 0.3, "hemi": 0.2, "ground": "#120020" },
+  "socket": "#05020d",
+  "defaults": { "color": "#ffffff", "finish": "gloss" },
+  "gradient": {
+    "type": "linear", "angle": 90,
+    "stops": [ { "pos": 0, "color": "#ff2a6d" }, { "pos": 0.5, "color": "#ff6b3d" }, { "pos": 1, "color": "#ffd23f" } ],
+    "parts": ["@inputs", "-@pads", "-@sticks"],
+    "perPart": { "@shoulders": { "offset": -0.25 }, "@paddles": { "offset": -0.4 } }
+  },
+  "parts": {
+    "Body": { "color": "#0d0820", "finish": "gloss", "roughness": 0.35,
+      "pattern": { "type": "grid", "space": "world", "scale": 7, "color": "#ff2fd0", "opacity": 0.85, "emissive": 1.6, "params": [0.35, 0, 0, 0] },
+      "neon": { "color": "#00e5ff", "intensity": 0.9, "power": 4.0 } },
+    "@sticks": { "color": "#160c30", "neon": { "color": "#00e5ff", "intensity": 1.2, "power": 3, "rim": 0.8 } },
+    "@pads": { "color": "#120a2a", "finish": "gloss",
+      "neon": { "color": "#ff2fd0", "intensity": 1.0, "power": 4, "rim": 1.0 },
+      "decal": { "motif": "sunset", "palms": false, "sunY": 0.48, "sunR": 0.34, "vignette": true, "emissive": 0.6, "colors": { "sunTop": "#ffe14d", "sunBottom": "#ff2a6d", "horizon": "#00e5ff" } } },
+    "@abxy": { "neon": { "fromGradient": true, "intensity": 0.6, "power": 2.5, "rim": 0.8 } },
+    "A": { "decal": { "motif": "text", "text": "A", "color": "#1a0630", "size": 0.56, "weight": 900 } },
+    "B": { "decal": { "motif": "text", "text": "B", "color": "#1a0630", "size": 0.56, "weight": 900 } },
+    "X": { "decal": { "motif": "text", "text": "X", "color": "#1a0630", "size": 0.56, "weight": 900 } },
+    "Y": { "decal": { "motif": "text", "text": "Y", "color": "#1a0630", "size": 0.56, "weight": 900 } }
+  }
+}

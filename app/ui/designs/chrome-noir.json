@@ -1,0 +1,21 @@
+{
+  "id": "chrome-noir",
+  "name": "Chrome Noir",
+  "description": "Black-chrome shell with polished gold inputs and brushed-gold shoulders; trackpads in satin black with a fine gold grid, engraved black glyphs.",
+  "backdrop": { "top": "#24211d", "mid": "#17151a", "bottom": "#0b0a0c", "glow": "rgba(212,166,74,0.28)", "vignette": 0.55, "shadow": "#000000", "shadowOpacity": 0.85 },
+  "lighting": { "exposure": 1.05, "env": 1.35, "keyIntensity": 1.4, "key": "#fff4e0", "rim": "#ffd89a", "rimIntensity": 1.2, "fillIntensity": 0.25, "hemi": 0.25, "sky": "#fff0d8", "ground": "#100c08" },
+  "socket": "#050505",
+  "defaults": { "color": "#d8ac55", "finish": "metal", "roughness": 0.22 },
+  "parts": {
+    "Body": { "color": "#3a3a40", "finish": "chrome", "roughness": 0.08 },
+    "@sticks": { "color": "#1c1c20", "finish": "satin" },
+    "@pads": { "color": "#141416", "finish": "satin", "roughness": 0.45, "pattern": { "type": "grid", "space": "uv", "scale": 14, "color": "#c99a45", "opacity": 0.55, "params": [0.6, 0, 0, 0] } },
+    "@shoulders": { "color": "#c99a45", "finish": "metal", "roughness": 0.38 },
+    "@paddles": { "color": "#c99a45", "finish": "metal", "roughness": 0.3 },
+    "@abxy": { "color": "#e0b660", "roughness": 0.16 },
+    "A": { "decal": { "motif": "text", "text": "A", "color": "#1a1408", "size": 0.54, "weight": 700 } },
+    "B": { "decal": { "motif": "text", "text": "B", "color": "#1a1408", "size": 0.54, "weight": 700 } },
+    "X": { "decal": { "motif": "text", "text": "X", "color": "#1a1408", "size": 0.54, "weight": 700 } },
+    "Y": { "decal": { "motif": "text", "text": "Y", "color": "#1a1408", "size": 0.54, "weight": 700 } }
+  }
+}

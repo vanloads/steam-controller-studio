@@ -1,0 +1,23 @@
+{
+  "id": "sour-apple",
+  "name": "Sour Apple",
+  "description": "A sugar-dusted green apple sour: see-through lime shell with a frosting of sugar grains, lemon-yellow jelly face buttons, glossy deep-green sticks and D-pad.",
+  "backdrop": { "top": "#eef5e6", "mid": "#dcebcf", "bottom": "#b9d4a4", "glow": "rgba(255,255,255,0.7)", "halo": "rgba(140,230,60,0.16)", "vignette": 0.2, "shadow": "#20460c", "shadowOpacity": 0.4 },
+  "lighting": { "exposure": 1.05, "env": 1.0, "keyIntensity": 1.4, "rim": "#e4ffc6", "rimIntensity": 1.0, "fillIntensity": 0.5, "hemi": 0.6, "sky": "#ffffff", "ground": "#4d7a2a" },
+  "interior": false,
+  "socket": "#2b5a0e",
+  "defaults": { "color": "#ffe866", "finish": "translucent", "transmission": 0.55, "roughness": 0.3, "thickness": 0.004, "attenuationColor": "#f2c400", "attenuationDistance": 0.012 },
+  "parts": {
+    "Body": { "color": "#9cf04a", "finish": "translucent", "transmission": 0.88, "roughness": 0.3, "clearcoatRoughness": 0.35, "thickness": 0.006, "attenuationColor": "#4fbf0a", "attenuationDistance": 0.028,
+      "pattern": { "type": "stars", "space": "world", "scale": 1.6, "color": "#ffffff", "colorB": "#f4ffe0", "opacity": 0.8, "emissive": 0.25, "params": [0.3, 0.58] } },
+    "@sticks,Dpad": { "color": "#1f5a10", "finish": "gloss", "transmission": 0, "roughness": 0.18 },
+    "@abxy": { "color": "#ffe24a" },
+    "A": { "decal": { "motif": "legend", "color": "#3a5a08" } },
+    "B": { "decal": { "motif": "legend", "color": "#3a5a08" } },
+    "X": { "decal": { "motif": "legend", "color": "#3a5a08" } },
+    "Y": { "decal": { "motif": "legend", "color": "#3a5a08" } },
+    "Steam": { "color": "#ffe24a", "decal": { "motif": "legend", "color": "#3a5a08" } },
+    "View,Menu,Qam": { "color": "#fff08a", "decal": { "motif": "legend", "color": "#3a5a08" } },
+    "@pads": { "color": "#c8f77e", "transmission": 0.55, "roughness": 0.42, "attenuationColor": "#6ad21a", "attenuationDistance": 0.012 }
+  }
+}

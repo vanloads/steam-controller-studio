@@ -1,0 +1,20 @@
+{
+  "id": "arctic-camo",
+  "name": "Arctic Camo",
+  "description": "Soft-touch digital snow camo (white, ice grey, slate) on the shell; white face buttons with slate letters, slate sticks and triggers.",
+  "backdrop": { "top": "#e8eef4", "mid": "#d4dee8", "bottom": "#aebccb", "glow": "rgba(255,255,255,0.6)", "vignette": 0.22, "shadow": "#1e2a38", "shadowOpacity": 0.45 },
+  "lighting": { "exposure": 0.95, "env": 0.75, "keyIntensity": 1.5, "key": "#ffffff", "rim": "#cfe6ff", "rimIntensity": 1.0, "fillIntensity": 0.5, "hemi": 0.5, "sky": "#f4f9ff", "ground": "#566577" },
+  "socket": "#2b3540",
+  "defaults": { "color": "#3f4b58", "finish": "satin" },
+  "parts": {
+    "Body": { "color": "#e6ebf0", "finish": "matte", "roughness": 0.78,
+      "pattern": { "type": "camo", "space": "world", "scale": 26, "colorA": "#a8b6c4", "colorB": "#56677a", "opacity": 1, "params": [0.52, 0.6, 0, 6] } },
+    "@abxy,@sys": { "color": "#f2f4f7", "finish": "satin" },
+    "@pads": { "color": "#cfd8e1", "finish": "matte",
+      "pattern": { "type": "camo", "space": "uv", "scale": 3.2, "colorA": "#a8b6c4", "colorB": "#6b7c8e", "opacity": 0.5, "params": [0.55, 0.64, 0, 6] } },
+    "A": { "decal": { "motif": "text", "text": "A", "color": "#3f4b58", "size": 0.54, "weight": 800 } },
+    "B": { "decal": { "motif": "text", "text": "B", "color": "#3f4b58", "size": 0.54, "weight": 800 } },
+    "X": { "decal": { "motif": "text", "text": "X", "color": "#3f4b58", "size": 0.54, "weight": 800 } },
+    "Y": { "decal": { "motif": "text", "text": "Y", "color": "#3f4b58", "size": 0.54, "weight": 800 } }
+  }
+}

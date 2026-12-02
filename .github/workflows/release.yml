@@ -1,0 +1,230 @@
+name: Release
+
+# Builds the Windows installers (NSIS .exe and .msi) and the Linux packages (.deb, .rpm, .AppImage)
+# and uploads them to one DRAFT GitHub Release.
+# Nothing is published until you open the draft on GitHub and press "Publish release".
+#
+# - Push a tag `vX.Y.Z` (scripts/release.ps1 does it), or
+# - run it by hand (Actions > Release > Run workflow): builds the version in tauri.conf.json and
+#   uploads to the draft `vX.Y.Z` (the tag is created when you publish the draft).
+#
+# Optional code signing turns on only when its secrets exist (see RELEASING.md > Code signing):
+#   Azure Artifact Signing: AZURE_TENANT_ID, AZURE_CLIENT_ID, AZURE_CLIENT_SECRET,
+#     ARTIFACT_SIGNING_ENDPOINT, ARTIFACT_SIGNING_ACCOUNT, ARTIFACT_SIGNING_PROFILE
+#   or a classic .pfx: WINDOWS_CERTIFICATE (base64 .pfx) + WINDOWS_CERTIFICATE_PASSWORD
+# After the build, smoke.yml installs the installers on a clean runner and starts the app.
+#   TAURI_SIGNING_PRIVATE_KEY (+ _PASSWORD) for a future auto-updater
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  windows:
+    name: Build Windows installers
+    runs-on: windows-latest
+    env:
+      WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+      WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+      ARTIFACT_SIGNING_ENDPOINT: ${{ secrets.ARTIFACT_SIGNING_ENDPOINT }}
+      ARTIFACT_SIGNING_ACCOUNT: ${{ secrets.ARTIFACT_SIGNING_ACCOUNT }}
+      ARTIFACT_SIGNING_PROFILE: ${{ secrets.ARTIFACT_SIGNING_PROFILE }}
+    outputs:
+      signed: ${{ steps.azsign.outputs.signed }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # scpad (the virtual controller, its own public repo) goes where Cargo.toml expects it: ../scpad.
+      - uses: actions/checkout@v4
+        with:
+          repository: vanloads/scpad
+          ref: ef5e17a43a96e0868f2d05506a8f317d6af85c93
+          path: .scpad
+          persist-credentials: false
+      - name: Put scpad next to this repo
+        shell: bash
+        run: rm -rf ../scpad && mv .scpad ../scpad
+
+      - name: Read version
+        id: version
+        shell: pwsh
+        run: |
+          $v = (Get-Content app/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$v") {
+            Write-Error "Tag $env:GITHUB_REF_NAME does not match the app version v$v (app/src-tauri/tauri.conf.json). Use scripts/release.ps1."
+            exit 1
+          }
+          "version=$v" >> $env:GITHUB_OUTPUT
+          "tag=v$v" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install Tauri CLI
+        working-directory: app
+        run: npm ci
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      # Azure Artifact Signing (preferred). Runs only when all six secrets exist. Downloads the
+      # signtool dlib, writes the metadata file and a Tauri config override whose signCommand
+      # calls scripts/sign-windows.ps1 for every exe/installer Tauri produces.
+      - name: Set up Azure Artifact Signing
+        id: azsign
+        if: env.AZURE_TENANT_ID != '' && env.AZURE_CLIENT_ID != '' && env.AZURE_CLIENT_SECRET != '' && env.ARTIFACT_SIGNING_ENDPOINT != '' && env.ARTIFACT_SIGNING_ACCOUNT != '' && env.ARTIFACT_SIGNING_PROFILE != ''
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'artifact-signing'
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          $nuget = Join-Path $dir 'nuget.exe'
+          Invoke-WebRequest https://dist.nuget.org/win-x86-commandline/latest/nuget.exe -OutFile $nuget
+          & $nuget install Microsoft.ArtifactSigning.Client -OutputDirectory $dir -ExcludeVersion | Out-Null
+          $dlib = Get-ChildItem $dir -Recurse -Filter 'Azure.CodeSigning.Dlib.dll' | Where-Object FullName -like '*x64*' | Select-Object -First 1
+          if (-not $dlib) { Write-Error 'Azure.CodeSigning.Dlib.dll (x64) not found in the Microsoft.ArtifactSigning.Client package'; exit 1 }
+          $meta = Join-Path $dir 'metadata.json'
+          @{ Endpoint = $env:ARTIFACT_SIGNING_ENDPOINT; CodeSigningAccountName = $env:ARTIFACT_SIGNING_ACCOUNT; CertificateProfileName = $env:ARTIFACT_SIGNING_PROFILE } | ConvertTo-Json | Set-Content $meta -Encoding utf8
+          "ARTIFACT_SIGNING_DLIB=$($dlib.FullName)" >> $env:GITHUB_ENV
+          "ARTIFACT_SIGNING_METADATA=$meta" >> $env:GITHUB_ENV
+          $script = Join-Path $env:GITHUB_WORKSPACE 'scripts/sign-windows.ps1'
+          $conf = Join-Path $env:RUNNER_TEMP 'tauri.signing.json'
+          @{ bundle = @{ windows = @{ signCommand = @{ cmd = 'pwsh'; args = @('-NoProfile', '-File', $script, '%1') } } } } | ConvertTo-Json -Depth 8 | Set-Content $conf -Encoding utf8
+          "args=--config $conf" >> $env:GITHUB_OUTPUT
+          "signed=azure" >> $env:GITHUB_OUTPUT
+          Write-Host "Signing with Azure Artifact Signing (account $env:ARTIFACT_SIGNING_ACCOUNT, profile $env:ARTIFACT_SIGNING_PROFILE)"
+
+      # Only runs when the WINDOWS_CERTIFICATE secret exists. Imports the .pfx and points Tauri at
+      # it by thumbprint (Tauri signs the exe, the installers and the uninstaller with signtool).
+      - name: Import code-signing certificate
+        id: cert
+        if: env.WINDOWS_CERTIFICATE != '' && steps.azsign.outputs.signed != 'azure'
+        shell: pwsh
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP 'cert.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
+          $pw = ConvertTo-SecureString $env:WINDOWS_CERTIFICATE_PASSWORD -AsPlainText -Force
+          $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $pw
+          Remove-Item $pfx
+          $conf = Join-Path $env:RUNNER_TEMP 'tauri.signing.json'
+          @{ bundle = @{ windows = @{ certificateThumbprint = $cert.Thumbprint } } } | ConvertTo-Json -Depth 5 | Set-Content $conf -Encoding utf8
+          "args=--config $conf" >> $env:GITHUB_OUTPUT
+          Write-Host "Signing with certificate $($cert.Subject)"
+
+      - name: Build and upload to draft release
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Only used once an updater is set up (bundle.createUpdaterArtifacts); harmless before.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          projectPath: app
+          args: ${{ steps.azsign.outputs.args || steps.cert.outputs.args }}
+          tagName: ${{ steps.version.outputs.tag }}
+          releaseName: Steam Controller Studio ${{ steps.version.outputs.tag }}
+          releaseBody: |
+            **Windows 10/11 (x64):** download the `-setup.exe` (per-user, no admin) or the `.msi`.
+            **Linux (x64):** the `.deb` (Ubuntu, Debian, Mint, Pop!_OS), the `.rpm` (Fedora, openSUSE) or the `.AppImage` (any distro). The .deb/.rpm install the udev rule for the controller; with the AppImage, install `70-steam-controller-studio.rules` from the repo's `scripts/linux/` once.
+
+            - Windows: the virtual controller for games needs the scpad driver (beta; optional, remapping to keys and mouse works without it).
+            - Unsigned builds show a SmartScreen warning: click "More info" then "Run anyway".
+          releaseDraft: true
+          prerelease: false
+          generateReleaseNotes: true
+          uploadWorkflowArtifacts: true
+
+      # The same files under one fixed artifact name; smoke.yml downloads this one.
+      - name: Upload installers for the smoke test
+        uses: actions/upload-artifact@v4
+        with:
+          name: installers
+          path: |
+            target/release/bundle/nsis/*-setup.exe
+            target/release/bundle/msi/*.msi
+          if-no-files-found: error
+
+  # Linux packages, added to the same draft once the Windows job has created it (no second draft).
+  # ubuntu-22.04 (glibc 2.35) so the .deb and AppImage also run on older distros.
+  linux:
+    name: Build Linux packages
+    needs: windows
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      # scpad (the virtual controller, its own public repo) goes where Cargo.toml expects it: ../scpad.
+      - uses: actions/checkout@v4
+        with:
+          repository: vanloads/scpad
+          ref: ef5e17a43a96e0868f2d05506a8f317d6af85c93
+          path: .scpad
+          persist-credentials: false
+      - name: Put scpad next to this repo
+        shell: bash
+        run: rm -rf ../scpad && mv .scpad ../scpad
+
+      - name: Read version
+        id: version
+        run: |
+          v=$(jq -r .version app/src-tauri/tauri.conf.json)
+          echo "tag=v$v" >> "$GITHUB_OUTPUT"
+
+      - name: Install the Tauri / hidapi build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev libudev-dev build-essential pkg-config rpm file
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install Tauri CLI
+        working-directory: app
+        run: npm ci
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build and upload to the draft release
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: app
+          tagName: ${{ steps.version.outputs.tag }}
+          releaseName: Steam Controller Studio ${{ steps.version.outputs.tag }}
+          releaseDraft: true
+          prerelease: false
+          uploadWorkflowArtifacts: true
+
+  # Installs both installers on a fresh runner, launches the app and checks it (see smoke.yml).
+  smoke:
+    name: Install smoke test
+    needs: windows
+    uses: ./.github/workflows/smoke.yml
+    with:
+      run_id: ${{ github.run_id }}
+    permissions:
+      contents: read
+      actions: read

@@ -1,0 +1,5 @@
+# Written by scripts/icons/build.py; checked by app/src-tauri/tests/icons.rs.
+icons=203
+font_bytes=227592
+font_fnv=2a97c4869a485d90
+names_fnv=d21eddb6b9698298

@@ -1,0 +1,199 @@
+{
+  "id": "grey-brick",
+  "name": "Grey Brick",
+  "description": "Inspired by classic mid-80s console pads: light grey shell with a charcoal-black band across the face, black D-pad, deep red A/B with light grey letters, charcoal X/Y and system buttons with red legends.",
+  "note": "Steam and the Steam logo are trademarks of Valve Corporation; shown on the Steam button in this non-commercial, open-source project.",
+  "lighting": {
+    "exposure": 1.0,
+    "env": 0.7,
+    "envMap": "studio",
+    "toneMapping": "neutral",
+    "key": "#ffffff",
+    "keyIntensity": 1.5,
+    "rim": "#f0f0ff",
+    "rimIntensity": 0.9,
+    "fill": "#ffffff",
+    "fillIntensity": 0.5,
+    "sky": "#ffffff",
+    "ground": "#5a5a62",
+    "hemi": 0.5
+  },
+  "socket": "#2a2a2d",
+  "interiorColor": "#0c0c0e",
+  "defaults": {
+    "color": "#3a3a3e",
+    "finish": "satin"
+  },
+  "gradient": {
+    "type": "linear",
+    "angle": 90,
+    "parts": [
+      "Body"
+    ],
+    "stops": [
+      {
+        "pos": 0,
+        "color": "#c0c0c2"
+      },
+      {
+        "pos": 0.14,
+        "color": "#c0c0c2"
+      },
+      {
+        "pos": 0.15,
+        "color": "#2a2a2e"
+      },
+      {
+        "pos": 0.56,
+        "color": "#2a2a2e"
+      },
+      {
+        "pos": 0.57,
+        "color": "#c0c0c2"
+      },
+      {
+        "pos": 1,
+        "color": "#c8c8ca"
+      }
+    ]
+  },
+  "parts": {
+    "Body": {
+      "color": "#c0c0c2",
+      "finish": "satin",
+      "roughness": 0.62,
+      "clearcoat": 0.08
+    },
+    "@pads": {
+      "color": "#1d1d20",
+      "finish": "matte",
+      "roughness": 0.7,
+      "pattern": {
+        "type": "scanlines",
+        "space": "uv",
+        "scale": 10,
+        "color": "#5a5a60",
+        "opacity": 0.55,
+        "params": [
+          0.12,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "@sticks": {
+      "color": "#1d1d20",
+      "finish": "soft",
+      "roughness": 0.85
+    },
+    "Dpad": {
+      "color": "#121214",
+      "finish": "satin",
+      "roughness": 0.38,
+      "clearcoat": 0.3
+    },
+    "@abxy": {
+      "color": "#3a3a3e",
+      "finish": "gloss",
+      "roughness": 0.3
+    },
+    "A": {
+      "color": "#b3141d",
+      "decal": {
+        "motif": "legend",
+        "color": "#dcdcde"
+      }
+    },
+    "B": {
+      "color": "#b3141d",
+      "decal": {
+        "motif": "legend",
+        "color": "#dcdcde"
+      }
+    },
+    "@sys": {
+      "color": "#3a3a3e",
+      "finish": "soft",
+      "roughness": 0.75
+    },
+    "Steam": {
+      "color": "#1d1d20",
+      "finish": "gloss",
+      "roughness": 0.3,
+      "decal": {
+        "motif": "legend",
+        "color": "#dcdcde"
+      }
+    },
+    "@bumpers": {
+      "color": "#1d1d20",
+      "finish": "satin",
+      "roughness": 0.45
+    },
+    "@triggers": {
+      "color": "#a8a8ac",
+      "finish": "satin",
+      "roughness": 0.5
+    },
+    "@paddles": {
+      "color": "#a8a8ac",
+      "finish": "satin",
+      "roughness": 0.6
+    },
+    "X": {
+      "decal": {
+        "motif": "legend",
+        "color": "#ff5a5f"
+      }
+    },
+    "Y": {
+      "decal": {
+        "motif": "legend",
+        "color": "#ff5a5f"
+      }
+    },
+    "View": {
+      "decal": {
+        "motif": "legend",
+        "color": "#ff5a5f"
+      }
+    },
+    "Menu": {
+      "decal": {
+        "motif": "legend",
+        "color": "#ff5a5f"
+      }
+    },
+    "Qam": {
+      "decal": {
+        "motif": "legend",
+        "color": "#ff5a5f"
+      }
+    },
+    "L4": {
+      "decal": {
+        "motif": "legend",
+        "ink": false
+      }
+    },
+    "L5": {
+      "decal": {
+        "motif": "legend",
+        "ink": false
+      }
+    },
+    "R4": {
+      "decal": {
+        "motif": "legend",
+        "ink": false
+      }
+    },
+    "R5": {
+      "decal": {
+        "motif": "legend",
+        "ink": false
+      }
+    }
+  }
+}

@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- On-screen overlay window (label "overlay"): transparent, click-through, always on top.
+     Created by app/src-tauri/src/features/overlay.rs; drawing in overlay.js / overlay.css. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Steam Controller Studio overlay</title>
+  <link rel="icon" href="../brand/logo-app-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../styles/style.css">
+  <link rel="stylesheet" href="../styles/expressive.css">
+  <link rel="stylesheet" href="overlay.css">
+</head>
+<body>
+  <!-- Pill toast (profile switches, Game mode). overlay.js puts brand/logo-mark.svg in place of #ov-logo. -->
+  <div class="ov-toast" id="ov-toast" role="status" hidden>
+    <span id="ov-logo"></span>
+    <span class="ov-dot" id="ov-dot"></span>
+    <span class="ov-toast-text"><span class="ov-toast-main" id="ov-toast-main"></span><span class="ov-toast-detail" id="ov-toast-detail"></span></span>
+  </div>
+
+  <div class="ov-radial" id="ov-radial" hidden>
+    <svg class="ov-wheel" id="ov-wheel" viewBox="-220 -220 440 440" aria-hidden="true"></svg>
+    <div class="ov-items" id="ov-items"></div>
+    <div class="ov-hub" id="ov-hub">
+      <span class="icon" id="ov-hub-icon"></span>
+      <span class="ov-hub-label" id="ov-hub-label"></span>
+    </div>
+  </div>
+
+  <script src="../vendor/fonts/material-symbols-rounded.names.js"></script>
+  <script src="overlay.js"></script>
+</body>
+</html>

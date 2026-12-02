@@ -1,0 +1,39 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "mainBinaryName": "steam-controller-studio",
+  "bundle": {
+    "targets": [
+      "deb",
+      "appimage",
+      "rpm"
+    ],
+    "linux": {
+      "deb": {
+        "section": "utils",
+        "recommends": [
+          "zenity | kdialog"
+        ],
+        "files": {
+          "/usr/lib/udev/rules.d/70-steam-controller-studio.rules": "../../scripts/linux/70-steam-controller-studio.rules",
+          "/usr/lib/udev/rules.d/70-scpad.rules": "../../scripts/linux/70-scpad.rules",
+          "/usr/lib/modules-load.d/scpad-uhid.conf": "../../scripts/linux/scpad-uhid.conf"
+        },
+        "postInstallScript": "linux/postinst.sh"
+      },
+      "rpm": {
+        "depends": [
+          "libayatana-appindicator-gtk3"
+        ],
+        "files": {
+          "/usr/lib/udev/rules.d/70-steam-controller-studio.rules": "../../scripts/linux/70-steam-controller-studio.rules",
+          "/usr/lib/udev/rules.d/70-scpad.rules": "../../scripts/linux/70-scpad.rules",
+          "/usr/lib/modules-load.d/scpad-uhid.conf": "../../scripts/linux/scpad-uhid.conf"
+        },
+        "postInstallScript": "linux/postinst.sh"
+      },
+      "appimage": {
+        "bundleMediaFramework": false
+      }
+    }
+  }
+}

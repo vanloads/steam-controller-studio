@@ -1,0 +1,44 @@
+{
+  "id": "silver-endurance",
+  "name": "Silver Endurance",
+  "description": "A late-90s GT1 endurance racer in controller form: clear-coated silver metallic shell, black side skirts with a red pinstripe, word-free sponsor blocks, white number shields with a red 10 on the trackpads, a black rear-wing look on the shoulders and a blue mirror-cap Steam button.",
+  "lighting": { "exposure": 1.18, "env": 1.15, "envMap": "studio", "toneMapping": "neutral",
+    "key": "#ffffff", "keyIntensity": 1.9, "rim": "#dfe8ff", "rimIntensity": 1.2,
+    "fill": "#ffffff", "fillIntensity": 0.5, "kick": "#ffffff", "kickIntensity": 0.4,
+    "sky": "#ffffff", "ground": "#1a1a1d", "hemi": 0.5 },
+  "socket": "#0b0b0d",
+  "interiorColor": "#060607",
+  "defaults": { "color": "#1a1b1e", "finish": "satin", "roughness": 0.45 },
+  "gradient": {
+    "type": "linear", "angle": 90,
+    "stops": [
+      { "pos": 0.0, "color": "#141518" },
+      { "pos": 0.105, "color": "#141518" },
+      { "pos": 0.11, "color": "#d8141e" },
+      { "pos": 0.122, "color": "#d8141e" },
+      { "pos": 0.128, "color": "#b9bdc3" },
+      { "pos": 1.0, "color": "#c9ccd1" }
+    ],
+    "parts": ["Body"]
+  },
+  "parts": {
+    "Body": { "finish": "metal", "metalness": 0.55, "roughness": 0.34, "clearcoat": 1, "clearcoatRoughness": 0.04,
+      "pattern": { "type": "image", "src": "designs/patterns/gt1-livery.png", "space": "world", "scale": 160, "opacity": 1 } },
+    "@pads": { "color": "#b9bdc3", "finish": "metal", "metalness": 0.5, "roughness": 0.36, "clearcoat": 1, "clearcoatRoughness": 0.05,
+      "pattern": { "type": "image", "src": "designs/patterns/gt1-roundel.png", "space": "uv", "scale": 1, "opacity": 1 },
+      "decal": { "motif": "text", "text": "10", "color": "#d8141e", "size": 0.36, "weight": 900, "font": "'Arial Black', 'Segoe UI', sans-serif" } },
+    "@abxy": { "color": "#1c1d21", "finish": "gloss", "roughness": 0.22, "clearcoat": 1 },
+    "A": { "decal": { "motif": "legend", "color": "#c9ccd1" } },
+    "B": { "decal": { "motif": "legend", "color": "#c9ccd1" } },
+    "X": { "decal": { "motif": "legend", "color": "#c9ccd1" } },
+    "Y": { "decal": { "motif": "legend", "color": "#c9ccd1" } },
+    "Dpad,@sticks": { "color": "#17181b", "finish": "soft", "roughness": 0.8 },
+    "View,Menu,Qam": { "color": "#b9bdc3", "finish": "metal", "metalness": 0.55, "roughness": 0.34, "clearcoat": 1 },
+    "View": { "decal": { "motif": "legend", "color": "#141518" } },
+    "Menu": { "decal": { "motif": "legend", "color": "#141518" } },
+    "Qam": { "decal": { "motif": "legend", "color": "#141518" } },
+    "Steam": { "color": "#1f5fd6", "finish": "candy", "roughness": 0.2, "decal": { "motif": "legend", "color": "#f4f4f2" } },
+    "@shoulders": { "color": "#141518", "finish": "gloss", "roughness": 0.3 },
+    "@paddles": { "color": "#141518", "finish": "soft", "roughness": 0.75 }
+  }
+}

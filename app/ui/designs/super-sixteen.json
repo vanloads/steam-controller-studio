@@ -1,0 +1,149 @@
+{
+  "id": "super-sixteen",
+  "name": "Super Sixteen",
+  "description": "Inspired by classic early-90s console pads (PAL/JP colours): light grey shell, darker grey D-pad and sticks, a four-colour diamond of red A, yellow B, blue X and green Y, grey shoulders.",
+  "note": "Steam and the Steam logo are trademarks of Valve Corporation; shown on the Steam button in this non-commercial, open-source project.",
+  "lighting": {
+    "exposure": 1.0,
+    "env": 0.72,
+    "envMap": "studio",
+    "toneMapping": "neutral",
+    "key": "#ffffff",
+    "keyIntensity": 1.5,
+    "rim": "#f0f0ff",
+    "rimIntensity": 0.9,
+    "fill": "#ffffff",
+    "fillIntensity": 0.5,
+    "sky": "#ffffff",
+    "ground": "#5a5a62",
+    "hemi": 0.5
+  },
+  "socket": "#3a3940",
+  "interiorColor": "#0f0f12",
+  "defaults": {
+    "color": "#9c9ba3",
+    "finish": "satin"
+  },
+  "parts": {
+    "Body": {
+      "color": "#c6c5cb",
+      "finish": "satin",
+      "roughness": 0.6,
+      "clearcoat": 0.1
+    },
+    "@pads": {
+      "color": "#a9a8b0",
+      "finish": "matte",
+      "roughness": 0.66
+    },
+    "@sticks": {
+      "color": "#4b4a52",
+      "finish": "soft",
+      "roughness": 0.82
+    },
+    "Dpad": {
+      "color": "#4b4a52",
+      "finish": "satin",
+      "roughness": 0.42,
+      "clearcoat": 0.25
+    },
+    "@abxy": {
+      "finish": "gloss",
+      "roughness": 0.28
+    },
+    "A": {
+      "color": "#d32630",
+      "decal": {
+        "motif": "legend",
+        "color": "#ffe4e2"
+      }
+    },
+    "B": {
+      "color": "#f2c418",
+      "decal": {
+        "motif": "legend",
+        "color": "#3d2e00"
+      }
+    },
+    "X": {
+      "color": "#2b47ad",
+      "decal": {
+        "motif": "legend",
+        "color": "#e2e8ff"
+      }
+    },
+    "Y": {
+      "color": "#1f9447",
+      "decal": {
+        "motif": "legend",
+        "color": "#f0fff4"
+      }
+    },
+    "@sys": {
+      "color": "#5e5d66",
+      "finish": "soft",
+      "roughness": 0.75
+    },
+    "Steam": {
+      "color": "#5e5d66",
+      "finish": "satin",
+      "roughness": 0.45,
+      "decal": {
+        "motif": "legend",
+        "color": "#e6e6ea"
+      }
+    },
+    "@shoulders": {
+      "color": "#9c9ba3",
+      "finish": "satin",
+      "roughness": 0.5
+    },
+    "@paddles": {
+      "color": "#a9a8b0",
+      "finish": "satin",
+      "roughness": 0.6
+    },
+    "View": {
+      "decal": {
+        "motif": "legend",
+        "color": "#e6e6ea"
+      }
+    },
+    "Menu": {
+      "decal": {
+        "motif": "legend",
+        "color": "#e6e6ea"
+      }
+    },
+    "Qam": {
+      "decal": {
+        "motif": "legend",
+        "color": "#e6e6ea"
+      }
+    },
+    "L4": {
+      "decal": {
+        "motif": "legend",
+        "ink": false
+      }
+    },
+    "L5": {
+      "decal": {
+        "motif": "legend",
+        "ink": false
+      }
+    },
+    "R4": {
+      "decal": {
+        "motif": "legend",
+        "ink": false
+      }
+    },
+    "R5": {
+      "decal": {
+        "motif": "legend",
+        "ink": false
+      }
+    }
+  }
+}

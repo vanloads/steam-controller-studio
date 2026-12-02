@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "Main window: Tauri's default core permissions (events, window, ...) and every Studio command",
+  "windows": ["main"],
+  "permissions": ["core:default", "app-commands"]
+}

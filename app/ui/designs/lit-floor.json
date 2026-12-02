@@ -1,0 +1,25 @@
+{
+  "id": "lit-floor",
+  "name": "Lit Floor",
+  "description": "A white three-piece-suit gloss shell over a glowing under-lit dance floor: rainbow panel trackpads, mirror-ball chrome sticks, candy-red face buttons and gold shoulders.",
+  "lighting": { "exposure": 1.1, "env": 1.0, "envMap": "studio", "key": "#fff6ea", "keyIntensity": 1.5, "rim": "#ff4fd0", "rimIntensity": 1.0, "fill": "#ffffff", "fillIntensity": 0.45, "kick": "#3fb4ff", "kickIntensity": 0.8, "sky": "#fff4e8", "ground": "#2a1630", "hemi": 0.45 },
+  "socket": "#1a1418",
+  "interiorColor": "#0e0a0d",
+  "defaults": { "color": "#f4f1ea", "finish": "gloss" },
+  "parts": {
+    "Body": { "color": "#f6f3ec", "finish": "gloss", "roughness": 0.28 },
+    "@pads": { "color": "#141014", "finish": "gloss", "roughness": 0.15,
+      "pattern": { "type": "image", "src": "designs/patterns/lit-floor.png", "space": "uv", "scale": 1, "opacity": 1, "emissive": 0.85 } },
+    "@abxy": { "color": "#e3123a", "finish": "candy" },
+    "A": { "decal": { "motif": "legend", "color": "#fff3f0" } },
+    "B": { "decal": { "motif": "legend", "color": "#fff3f0" } },
+    "X": { "decal": { "motif": "legend", "color": "#fff3f0" } },
+    "Y": { "decal": { "motif": "legend", "color": "#fff3f0" } },
+    "@sticks": { "color": "#d8dade", "finish": "chrome", "pattern": { "type": "grid", "space": "world", "scale": 2.2, "color": "#6a6f78", "opacity": 0.7, "params": [1.2] } },
+    "Dpad": { "color": "#1c181c", "finish": "candy" },
+    "Steam": { "color": "#d4a52a", "finish": "metal", "metalness": 0.85, "roughness": 0.25, "decal": { "motif": "legend", "color": "#2a1c06" } },
+    "View,Menu,Qam": { "color": "#2a2228", "finish": "gloss", "decal": { "motif": "legend", "color": "#f4f1ea" } },
+    "@shoulders": { "color": "#d4a52a", "finish": "metal", "metalness": 0.85, "roughness": 0.25 },
+    "@paddles": { "color": "#2a2228", "finish": "satin" }
+  }
+}

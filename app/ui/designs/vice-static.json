@@ -1,0 +1,51 @@
+{
+  "id": "vice-static",
+  "name": "Vice Static",
+  "description": "Deep-teal night shell under warped tiger stripes made of acid-green scanlines, split into magenta and cyan ghosts like a worn tape, with tracking tears; acid-green face buttons, magenta shoulders.",
+  "lighting": { "exposure": 1.1, "env": 0.8, "envMap": "studio", "toneMapping": "neutral",
+    "key": "#effff8", "keyIntensity": 1.5, "rim": "#ff2fa0", "rimIntensity": 1.3,
+    "fill": "#8affd9", "fillIntensity": 0.4, "kick": "#27f0ff", "kickIntensity": 0.9,
+    "sky": "#d6fff4", "ground": "#021418", "hemi": 0.3 },
+  "socket": "#021216",
+  "interiorColor": "#010b0e",
+  "defaults": { "color": "#0a5c63", "finish": "gloss", "roughness": 0.35 },
+  "gradient": {
+    "type": "diagonal", "angle": -28,
+    "stops": [
+      { "pos": 0.0, "color": "#00b8a9" },
+      { "pos": 0.38, "color": "#047a80" },
+      { "pos": 0.7, "color": "#06394a" },
+      { "pos": 1.0, "color": "#0b1a3a" }
+    ],
+    "parts": ["*", "-@abxy", "-Steam", "-@shoulders"],
+    "perPart": {
+      "@pads": { "lift": 0.7, "offset": 0.05 },
+      "@sticks,Dpad": { "lift": 0.55 },
+      "@sys": { "lift": 0.5 }
+    }
+  },
+  "parts": {
+    "*": { "pattern": { "type": "image", "src": "designs/patterns/vice-static.png", "space": "world", "scale": 46, "opacity": 1, "emissive": 0.35 } },
+    "Body": { "finish": "gloss", "roughness": 0.4, "clearcoat": 1, "clearcoatRoughness": 0.1 },
+    "@pads": { "finish": "satin", "roughness": 0.55,
+      "pattern": { "type": "image", "src": "designs/patterns/vice-static.png", "space": "world", "scale": 46, "opacity": 0.9, "emissive": 0.5 },
+      "neon": { "color": "#27f0ff", "intensity": 0.6, "fresnel": 0, "rim": 1.0 } },
+    "@abxy": { "color": "#c8ff2e", "finish": "candy", "roughness": 0.22,
+      "pattern": { "type": "image", "src": "designs/patterns/vice-static.png", "space": "world", "scale": 46, "opacity": 0.3, "tint": "#0b3a1a", "blend": "multiply" },
+      "neon": { "color": "#c8ff2e", "intensity": 0.35, "power": 3, "rim": 0.6 } },
+    "A": { "decal": { "motif": "legend", "color": "#05262b" } },
+    "B": { "decal": { "motif": "legend", "color": "#05262b" } },
+    "X": { "decal": { "motif": "legend", "color": "#05262b" } },
+    "Y": { "decal": { "motif": "legend", "color": "#05262b" } },
+    "@sticks": { "finish": "soft", "roughness": 0.8, "neon": { "color": "#ff2fa0", "intensity": 0.8, "fresnel": 0.2, "power": 4, "rim": 0.8 } },
+    "@sys": { "finish": "gloss", "pattern": null },
+    "View": { "decal": { "motif": "legend", "color": "#c8ff2e" } },
+    "Menu": { "decal": { "motif": "legend", "color": "#c8ff2e" } },
+    "Qam": { "decal": { "motif": "legend", "color": "#c8ff2e" } },
+    "Steam": { "color": "#ff2fa0", "finish": "candy", "pattern": null, "decal": { "motif": "legend", "color": "#1a0216" },
+      "neon": { "color": "#ff2fa0", "intensity": 0.5, "power": 3, "rim": 0.7 } },
+    "@shoulders": { "color": "#ff2fa0", "finish": "gloss", "roughness": 0.3,
+      "pattern": { "type": "image", "src": "designs/patterns/vice-static.png", "space": "world", "scale": 46, "opacity": 0.35, "tint": "#3a0628", "blend": "multiply" } },
+    "@paddles": { "finish": "soft", "roughness": 0.8 }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "id": "sea-of-dust",
+  "name": "Sea of Dust",
+  "description": "A quiet grey plain of craters under a hard low sun: regolith-printed shell, pressure-suit white inputs, a gold-foil visor home button and gold-foil shoulders.",
+  "lighting": { "exposure": 1.05, "env": 0.7, "envMap": "studio", "toneMapping": "neutral", "key": "#ffffff", "keyIntensity": 2.0, "rim": "#dfe6ff", "rimIntensity": 0.8, "fill": "#ffffff", "fillIntensity": 0.25, "kick": "#ffffff", "kickIntensity": 0.3, "sky": "#ffffff", "ground": "#050506", "hemi": 0.3 },
+  "socket": "#0a0a0c",
+  "interiorColor": "#050506",
+  "defaults": { "color": "#eceae4", "finish": "satin" },
+  "parts": {
+    "Body": { "color": "#9a9892", "finish": "matte", "roughness": 0.9,
+      "pattern": { "type": "image", "src": "designs/patterns/sea-of-dust.png", "space": "world", "scale": 60, "opacity": 1 } },
+    "@pads": { "color": "#eceae4", "finish": "soft", "roughness": 0.85 },
+    "@abxy,Dpad,View,Menu,Qam": { "color": "#f1efe9", "finish": "satin", "roughness": 0.5 },
+    "A": { "decal": { "motif": "legend", "color": "#2a2a30" } },
+    "B": { "decal": { "motif": "legend", "color": "#2a2a30" } },
+    "X": { "decal": { "motif": "legend", "color": "#2a2a30" } },
+    "Y": { "decal": { "motif": "legend", "color": "#2a2a30" } },
+    "View": { "decal": { "motif": "legend", "color": "#2a2a30" } },
+    "Menu": { "decal": { "motif": "legend", "color": "#2a2a30" } },
+    "Qam": { "decal": { "motif": "legend", "color": "#2a2a30" } },
+    "Steam": { "color": "#e8b84a", "finish": "metal", "metalness": 0.85, "roughness": 0.22, "clearcoat": 1, "decal": { "motif": "legend", "color": "#1a1206" } },
+    "@sticks": { "color": "#2a2a2e", "finish": "soft" },
+    "@shoulders": { "color": "#d9a43a", "finish": "metal", "metalness": 0.9, "roughness": 0.35 },
+    "@paddles": { "color": "#3a3a3e", "finish": "satin" }
+  }
+}

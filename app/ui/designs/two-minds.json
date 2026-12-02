@@ -1,0 +1,25 @@
+{
+  "id": "two-minds",
+  "name": "Two Minds",
+  "description": "One controller, two answers: the left half royal blue with black lace bands, the right half white with gold lace bands, and the inputs split the same way down the middle.",
+  "lighting": { "exposure": 1.08, "env": 0.9, "envMap": "room", "key": "#ffffff", "keyIntensity": 1.5, "rim": "#c8d4ff", "rimIntensity": 0.9, "fill": "#ffffff", "fillIntensity": 0.5, "kick": "#ffe2a8", "kickIntensity": 0.6, "sky": "#ffffff", "ground": "#202028", "hemi": 0.5 },
+  "socket": "#121218",
+  "interiorColor": "#08080c",
+  "defaults": { "color": "#e8eaf4", "finish": "satin" },
+  "parts": {
+    "Body": { "finish": "satin", "roughness": 0.42, "clearcoat": 0.5,
+      "pattern": { "type": "image", "src": "designs/patterns/two-minds.png", "space": "world", "scale": 220, "opacity": 1 } },
+    "L3,Lb,Lt,L4,L5,Dpad,View": { "color": "#101014", "finish": "gloss" },
+    "R3,Rb,Rt,R4,R5,@abxy,Menu": { "color": "#b88a3e", "finish": "metal", "metalness": 0.8, "roughness": 0.3 },
+    "LeftPad": { "color": "#284ab8", "finish": "satin" },
+    "RightPad": { "color": "#eceef6", "finish": "satin", "roughness": 0.5 },
+    "A": { "decal": { "motif": "legend", "color": "#f4f2ec" } },
+    "B": { "decal": { "motif": "legend", "color": "#f4f2ec" } },
+    "X": { "decal": { "motif": "legend", "color": "#f4f2ec" } },
+    "Y": { "decal": { "motif": "legend", "color": "#f4f2ec" } },
+    "View": { "decal": { "motif": "legend", "color": "#8aa4ff" } },
+    "Menu": { "decal": { "motif": "legend", "color": "#1b1a1f" } },
+    "Steam": { "color": "#eceef6", "finish": "gloss", "decal": { "motif": "legend", "color": "#284ab8" } },
+    "Qam": { "color": "#eceef6", "finish": "gloss", "decal": { "motif": "legend", "color": "#284ab8" } }
+  }
+}

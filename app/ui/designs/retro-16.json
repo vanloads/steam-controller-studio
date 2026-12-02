@@ -1,0 +1,21 @@
+{
+  "id": "retro-16",
+  "name": "Retro 16-bit",
+  "description": "Early-90s console homage: warm light-grey shell, charcoal sticks and D-pad, lavender trackpads and shoulders, four-colour face buttons with pale embossed letters.",
+  "backdrop": { "top": "#dcd8e2", "mid": "#c9c4d2", "bottom": "#a9a3b7", "glow": "rgba(255,255,255,0.5)", "vignette": 0.25, "shadow": "#3a3348", "shadowOpacity": 0.45 },
+  "lighting": { "exposure": 1.0, "env": 0.75, "keyIntensity": 1.5, "rim": "#e8e0ff", "rimIntensity": 0.9, "fillIntensity": 0.55, "hemi": 0.55, "sky": "#ffffff", "ground": "#6d6580" },
+  "socket": "#3c3a42",
+  "defaults": { "color": "#45434d", "finish": "satin" },
+  "gradient": { "type": "linear", "angle": 90, "stops": [ { "pos": 0, "color": "#b9b6c1" }, { "pos": 1, "color": "#d9d7de" } ], "parts": ["Body"] },
+  "parts": {
+    "Body": { "finish": "satin", "roughness": 0.62, "clearcoat": 0.1 },
+    "@pads": { "color": "#7d72bd", "finish": "satin", "pattern": { "type": "scanlines", "space": "uv", "scale": 24, "color": "#9a90d8", "opacity": 0.6, "params": [0.3, 0, 0, 0] } },
+    "@shoulders,@paddles": { "color": "#958dc0", "finish": "satin" },
+    "@sys": { "color": "#6c6875" },
+    "@abxy": { "finish": "gloss", "roughness": 0.32 },
+    "A": { "color": "#c8202f", "decal": { "motif": "text", "text": "A", "color": "#ffd2cc", "size": 0.56, "weight": 800 } },
+    "B": { "color": "#e5b318", "decal": { "motif": "text", "text": "B", "color": "#fff3c4", "size": 0.56, "weight": 800 } },
+    "X": { "color": "#2346b8", "decal": { "motif": "text", "text": "X", "color": "#d6e0ff", "size": 0.56, "weight": 800 } },
+    "Y": { "color": "#1f8a48", "decal": { "motif": "text", "text": "Y", "color": "#d3f5de", "size": 0.56, "weight": 800 } }
+  }
+}

@@ -1,0 +1,144 @@
+{
+  "id": "stock",
+  "name": "Stock",
+  "description": "The Steam Controller as it comes out of the box: matte soft-touch black shell, slightly glossier black inputs, light grey ABXY letters, View/Menu/QAM icons and the Steam logo on the Steam button, engraved L4/L5/R4/R5 on the grips. Legend shapes, sizes and positions are Valve's own (designs/legends, traced 1:1 from Valve's CAD package); their colours are assumed.",
+  "note": "Steam and the Steam logo are trademarks of Valve Corporation. Shown here only to depict Valve's own controller in this non-commercial, open-source project.",
+  "lighting": {
+    "exposure": 1.25,
+    "env": 0.95,
+    "envMap": "studio",
+    "toneMapping": "neutral",
+    "key": "#ffffff",
+    "keyIntensity": 2.0,
+    "rim": "#dfe6ff",
+    "rimIntensity": 1.1,
+    "fill": "#ffffff",
+    "fillIntensity": 0.5,
+    "sky": "#ffffff",
+    "ground": "#1c1c1c",
+    "hemi": 0.6
+  },
+  "socket": "#0b0b0d",
+  "interiorColor": "#050506",
+  "defaults": {
+    "color": "#2e2e33",
+    "finish": "satin",
+    "roughness": 0.5,
+    "clearcoat": 0.1
+  },
+  "parts": {
+    "Body": {
+      "color": "#2a2a2e",
+      "finish": "soft",
+      "roughness": 0.8,
+      "envMapIntensity": 0.7
+    },
+    "@inputs": {
+      "color": "#2e2e33",
+      "finish": "satin",
+      "roughness": 0.42,
+      "clearcoat": 0.2
+    },
+    "@abxy": {
+      "color": "#2f2f34",
+      "finish": "gloss",
+      "roughness": 0.25,
+      "clearcoat": 0.6
+    },
+    "A": {
+      "decal": {
+        "motif": "legend",
+        "color": "#b9bcc2"
+      }
+    },
+    "B": {
+      "decal": {
+        "motif": "legend",
+        "color": "#b9bcc2"
+      }
+    },
+    "X": {
+      "decal": {
+        "motif": "legend",
+        "color": "#b9bcc2"
+      }
+    },
+    "Y": {
+      "decal": {
+        "motif": "legend",
+        "color": "#b9bcc2"
+      }
+    },
+    "Steam": {
+      "finish": "gloss",
+      "roughness": 0.3,
+      "decal": {
+        "motif": "legend",
+        "color": "#c4c7cc"
+      }
+    },
+    "View": {
+      "decal": {
+        "motif": "legend",
+        "color": "#a9acb2"
+      }
+    },
+    "Menu": {
+      "decal": {
+        "motif": "legend",
+        "color": "#a9acb2"
+      }
+    },
+    "Qam": {
+      "decal": {
+        "motif": "legend",
+        "color": "#a9acb2"
+      }
+    },
+    "@pads": {
+      "color": "#28282c",
+      "finish": "matte",
+      "roughness": 0.62,
+      "envMapIntensity": 0.8
+    },
+    "@sticks": {
+      "color": "#2b2b2f",
+      "finish": "soft",
+      "roughness": 0.85
+    },
+    "@shoulders": {
+      "color": "#2e2e33",
+      "finish": "satin",
+      "roughness": 0.4
+    },
+    "@paddles": {
+      "color": "#2b2b2f",
+      "finish": "soft",
+      "roughness": 0.75
+    },
+    "L4": {
+      "decal": {
+        "motif": "legend",
+        "ink": false
+      }
+    },
+    "L5": {
+      "decal": {
+        "motif": "legend",
+        "ink": false
+      }
+    },
+    "R4": {
+      "decal": {
+        "motif": "legend",
+        "ink": false
+      }
+    },
+    "R5": {
+      "decal": {
+        "motif": "legend",
+        "ink": false
+      }
+    }
+  }
+}

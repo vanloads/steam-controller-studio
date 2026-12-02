@@ -1,0 +1,5 @@
+# Linux scripts and udev rules must keep LF endings even in a Windows checkout
+# (a CRLF shebang breaks the .deb/.rpm post-install script).
+*.sh    text eol=lf
+*.rules text eol=lf
+scripts/linux/*.conf text eol=lf

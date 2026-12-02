@@ -1,0 +1,145 @@
+/* On-screen overlay window. Tokens (--md-*) come from style.css / expressive.css and are then
+   overridden at runtime with the main window's dynamic colours (see overlay.js). */
+
+/* A dark color-scheme can make Chromium paint an opaque dark canvas behind the page. */
+:root { color-scheme: normal !important; }
+
+html, body {
+  background: transparent !important;
+  overflow: hidden;
+  user-select: none;
+  cursor: default;
+}
+
+[hidden] { display: none !important; }
+
+/* ---------- Pill toast (profile switches, Game mode) ----------
+   A compact pill at the top centre. Follows the Windows light / dark setting by itself
+   (prefers-color-scheme), independent of the app's own look. */
+.ov-toast {
+  --pill-bg: rgba(20, 22, 27, 0.92);
+  --pill-fg: #f3f4f6;
+  --pill-mute: rgba(243, 244, 246, 0.62);
+  --pill-line: rgba(255, 255, 255, 0.10);
+  --pill-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.25);
+  --pill-on: #1a9fff;
+  --pill-warn: #f5a524;
+  /* Centred without translate, so the full max-width is available (left: 50% would halve it). */
+  position: fixed; top: 28px; left: 0; right: 0; margin: 0 auto; width: fit-content;
+  display: flex; align-items: center; gap: 10px;
+  box-sizing: border-box; min-height: 40px; max-width: min(520px, calc(100vw - 32px));
+  padding: 6px 18px 6px 10px;
+  border-radius: 20px;
+  background: var(--pill-bg);
+  color: var(--pill-fg);
+  border: 1px solid var(--pill-line);
+  box-shadow: var(--pill-shadow);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  font: 600 14px/18px var(--md-font, "Segoe UI", system-ui, sans-serif);
+}
+@media (prefers-color-scheme: light) {
+  .ov-toast {
+    --pill-bg: rgba(255, 255, 255, 0.94);
+    --pill-fg: #17191e;
+    --pill-mute: rgba(23, 25, 30, 0.58);
+    --pill-line: rgba(0, 0, 0, 0.08);
+    --pill-shadow: 0 10px 30px rgba(0, 0, 0, 0.16), 0 2px 6px rgba(0, 0, 0, 0.10);
+    --pill-warn: #c27803;
+  }
+  .ov-toast[data-kind="error"] { border-color: var(--pill-warn); }
+  .ov-toast[data-kind="error"] .ov-dot { color: #fff; }
+}
+.ov-logo { width: 24px; height: 24px; flex: none; color: var(--pill-fg); }
+.ov-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--pill-mute); display: none; }
+.ov-toast[data-kind="on"] .ov-dot { display: block; background: var(--pill-on); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pill-on) 25%, transparent); }
+.ov-toast[data-kind="profile"] .ov-dot.has { display: block; }
+.ov-toast[data-kind="error"] { border-color: color-mix(in srgb, var(--pill-warn) 55%, transparent); }
+.ov-toast[data-kind="error"] .ov-dot { display: grid; place-items: center; width: 18px; height: 18px; background: var(--pill-warn); color: #17191e; font: 800 12px/1 var(--md-font, "Segoe UI", system-ui, sans-serif); }
+.ov-toast[data-kind="error"] .ov-dot::after { content: "!"; }
+.ov-toast-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ov-toast-detail { color: var(--pill-mute); font-weight: 500; }
+.ov-toast-detail:not(:empty)::before { content: " \00B7  "; }
+/* Errors may wrap to two lines. */
+.ov-toast[data-kind="error"] .ov-toast-text {
+  white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere;
+}
+.ov-toast.in { animation: ov-pill-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.ov-toast.out { animation: ov-pill-out 220ms ease-in both; }
+@keyframes ov-pill-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@keyframes ov-pill-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-6px); } }
+
+/* ---------- Radial menu ---------- */
+.ov-radial {
+  --size: min(440px, 70vmin);
+  position: fixed; left: 50%; top: 50%;
+  width: var(--size); height: var(--size);
+  translate: -50% -50%;
+}
+.ov-radial.in { animation: ov-radial-in var(--md-spring-fast-spatial-dur) var(--md-spring-fast-spatial) both; }
+.ov-radial.out { animation: ov-radial-out 220ms var(--md-ease) both; }
+.ov-radial.fired.out { animation: ov-radial-fired 380ms var(--md-ease) both; }
+@keyframes ov-radial-in { from { transform: scale(0.55) rotate(-12deg); opacity: 0; } to { transform: none; opacity: 1; } }
+/* Opening animation setting: Fast (default) is a quick zoom, Smooth the spring above, Off none. */
+.ov-radial[data-anim="fast"].in { animation: ov-radial-in-fast 120ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes ov-radial-in-fast { from { transform: scale(0.88); opacity: 0; } to { transform: none; opacity: 1; } }
+.ov-radial[data-anim="off"].in, .ov-radial[data-anim="off"].out { animation: none; }
+@keyframes ov-radial-out { to { transform: scale(0.85); opacity: 0; } }
+@keyframes ov-radial-fired { 0% { transform: none; opacity: 1; } 35% { transform: scale(1.06); opacity: 1; } 100% { transform: scale(1.12); opacity: 0; } }
+
+.ov-wheel { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.35)); }
+.ov-wheel .ov-slice {
+  fill: color-mix(in srgb, var(--md-surface-container-high) 92%, transparent);
+  stroke: var(--md-outline-variant); stroke-width: 1;
+  transform-origin: 0 0;
+  transition: fill var(--md-spring-effects-dur) var(--md-spring-effects),
+              transform var(--md-spring-fast-spatial-dur) var(--md-spring-fast-spatial);
+}
+.ov-wheel .ov-slice.on {
+  fill: var(--md-primary);
+  stroke: var(--md-primary);
+  transform: scale(1.07);
+}
+.ov-wheel .ov-ring { fill: none; stroke: var(--md-outline-variant); stroke-width: 1; opacity: 0.6; }
+
+.ov-items { position: absolute; inset: 0; }
+.ov-item {
+  position: absolute; left: 50%; top: 50%;
+  display: grid; justify-items: center; gap: 2px;
+  width: 110px; margin: -32px 0 0 -55px;
+  color: var(--md-on-surface);
+  text-align: center;
+  transition: color var(--md-spring-effects-dur) var(--md-spring-effects),
+              transform var(--md-spring-fast-spatial-dur) var(--md-spring-fast-spatial);
+}
+.ov-item .icon { font-size: 30px; transition: font-variation-settings var(--md-spring-effects-dur) var(--md-spring-effects); }
+.ov-item .ov-item-label {
+  font: 600 13px/16px var(--md-font); font-variation-settings: "wdth" 100;
+  max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+.ov-item.on { color: var(--md-on-primary); }
+.ov-item.on .icon { font-variation-settings: "FILL" 1, "wght" 600; }
+.ov-item.on .ov-item-label { text-shadow: none; }
+
+.ov-hub {
+  position: absolute; left: 50%; top: 50%;
+  width: 34%; aspect-ratio: 1; translate: -50% -50%;
+  display: grid; place-content: center; justify-items: center; gap: 2px;
+  border-radius: 50%;
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  box-shadow: var(--md-elev-2);
+  transition: border-radius var(--md-spring-spatial-dur) var(--md-spring-spatial),
+              background-color var(--md-spring-effects-dur) var(--md-spring-effects);
+}
+.ov-hub.picked { border-radius: 34%; background: var(--md-tertiary-container); color: var(--md-on-tertiary-container); }
+.ov-hub .icon { font-size: 32px; font-variation-settings: "FILL" 1; }
+.ov-hub-label {
+  font: 650 14px/18px var(--md-font); font-variation-settings: "wdth" 108;
+  max-width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ov-toast.in, .ov-toast.out, .ov-radial.in, .ov-radial.out, .ov-radial.fired.out, .ov-radial[data-anim].in { animation-duration: 1ms; }
+  .ov-wheel .ov-slice, .ov-item, .ov-hub { transition: none; }
+}

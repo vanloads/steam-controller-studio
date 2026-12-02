@@ -1,0 +1,37 @@
+[package]
+name = "studio"
+description = "Steam Controller Studio: visual remapper for the 2026 Steam Controller"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+triton-hid = { path = "../../crates/triton-hid" }
+haptic-audio = { path = "../../crates/haptic-audio" }
+hidapi.workspace = true
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+vpad = { path = "../../crates/vpad" }
+scpad-client.workspace = true
+scpad-dsu.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+# Each feature is a Win32 module src/ names directly: controller arrivals (hotplug.rs), the
+# program in front, the folder picker and game icons (features/autoprofile, features/games),
+# registry values (features/system, pad_hints.rs), the one-copy guard, and the "Lock the
+# screen" shortcut (features/shortcuts.rs).
+windows = { version = "0.62.2", features = ["Win32_Devices_DeviceAndDriverInstallation", "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Registry", "Win32_System_Shutdown", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_WindowsAndMessaging"] }
+
+[target.'cfg(not(windows))'.dependencies]
+# Already in the tree through tao/wry (GTK): dlopen'd Xlib for the program in front on X11
+# (features/autoprofile/x11.rs). Nothing extra is built or shipped.
+x11-dl = "2.21"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Already in the tree (vpad, tao): the uevent netlink socket for controller arrivals (hotplug.rs).
+libc = "0.2.191"

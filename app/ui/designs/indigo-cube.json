@@ -1,0 +1,159 @@
+{
+  "id": "indigo-cube",
+  "name": "Indigo Cube",
+  "description": "Inspired by classic early-2000s console pads: satin indigo shell, big green A, red B, light grey X/Y, a yellow right stick, indigo D-pad and grey triggers.",
+  "note": "Steam and the Steam logo are trademarks of Valve Corporation; shown on the Steam button in this non-commercial, open-source project.",
+  "lighting": {
+    "exposure": 1.02,
+    "env": 0.8,
+    "envMap": "studio",
+    "toneMapping": "neutral",
+    "key": "#ffffff",
+    "keyIntensity": 1.5,
+    "rim": "#d8d0ff",
+    "rimIntensity": 0.9,
+    "fill": "#ffffff",
+    "fillIntensity": 0.5,
+    "sky": "#ffffff",
+    "ground": "#2c2648",
+    "hemi": 0.5
+  },
+  "socket": "#1c1738",
+  "interiorColor": "#0d0a1c",
+  "defaults": {
+    "color": "#3f3677",
+    "finish": "satin"
+  },
+  "parts": {
+    "Body": {
+      "color": "#5a4f92",
+      "finish": "satin",
+      "roughness": 0.5,
+      "clearcoat": 0.2,
+      "clearcoatRoughness": 0.4,
+      "sheen": 0.25,
+      "sheenColor": "#9a90d0"
+    },
+    "@pads": {
+      "color": "#3f3677",
+      "finish": "satin",
+      "roughness": 0.55
+    },
+    "L3": {
+      "color": "#a9a7b8",
+      "finish": "soft",
+      "roughness": 0.8
+    },
+    "R3": {
+      "color": "#f5c800",
+      "finish": "satin",
+      "roughness": 0.45
+    },
+    "Dpad": {
+      "color": "#3f3677",
+      "finish": "satin",
+      "roughness": 0.4,
+      "clearcoat": 0.3
+    },
+    "@abxy": {
+      "finish": "gloss",
+      "roughness": 0.26
+    },
+    "A": {
+      "color": "#1fb36b",
+      "decal": {
+        "motif": "legend",
+        "color": "#0c3d22"
+      }
+    },
+    "B": {
+      "color": "#d42b32",
+      "decal": {
+        "motif": "legend",
+        "color": "#fff0ee"
+      }
+    },
+    "X": {
+      "color": "#cfcfd8",
+      "decal": {
+        "motif": "legend",
+        "color": "#3f3677"
+      }
+    },
+    "Y": {
+      "color": "#cfcfd8",
+      "decal": {
+        "motif": "legend",
+        "color": "#3f3677"
+      }
+    },
+    "@sys": {
+      "color": "#b9b7c8",
+      "finish": "satin",
+      "roughness": 0.45
+    },
+    "@bumpers": {
+      "color": "#7366c4",
+      "finish": "satin",
+      "roughness": 0.4
+    },
+    "@triggers": {
+      "color": "#b9b7c8",
+      "finish": "satin",
+      "roughness": 0.5
+    },
+    "@paddles": {
+      "color": "#3f3677",
+      "finish": "satin",
+      "roughness": 0.55
+    },
+    "Steam": {
+      "decal": {
+        "motif": "legend",
+        "color": "#3f3677"
+      }
+    },
+    "View": {
+      "decal": {
+        "motif": "legend",
+        "color": "#3f3677"
+      }
+    },
+    "Menu": {
+      "decal": {
+        "motif": "legend",
+        "color": "#3f3677"
+      }
+    },
+    "Qam": {
+      "decal": {
+        "motif": "legend",
+        "color": "#3f3677"
+      }
+    },
+    "L4": {
+      "decal": {
+        "motif": "legend",
+        "ink": false
+      }
+    },
+    "L5": {
+      "decal": {
+        "motif": "legend",
+        "ink": false
+      }
+    },
+    "R4": {
+      "decal": {
+        "motif": "legend",
+        "ink": false
+      }
+    },
+    "R5": {
+      "decal": {
+        "motif": "legend",
+        "ink": false
+      }
+    }
+  }
+}
