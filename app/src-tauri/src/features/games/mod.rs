@@ -577,19 +577,20 @@ pub async fn export_preset(app: AppHandle, game: String, preset: String) -> Resu
     Ok(Some(path))
 }
 
-/// What [`import_preset`] did: imported it (`view`), or found program / website launches in it
-/// and is waiting for [`finish_preset_import`] (`view` None, `launches` listed).
+/// What [`import_preset`] did: imported it (`view`), or found program / website launches or macros in it
+/// and is waiting for [`finish_preset_import`] (`view` None, `launches` listed, `macros` counted).
 #[derive(Serialize)]
 pub struct PresetImport {
     pub view: Option<GamesView>,
     pub launches: Vec<crate::features::launches::Launch>,
+    pub macros: usize,
 }
 
-/// A picked preset with launches in it, waiting for the user: (game id, file text).
+/// A picked preset with launches or macros in it, waiting for the user: (game id, file text).
 static PENDING_IMPORT: std::sync::Mutex<Option<(String, String)>> = std::sync::Mutex::new(None);
 
 /// Adds a preset from a .json file the user picks (made by Export). A preset whose remaps or
-/// radial menu start programs or open websites isn't added yet: the launches are returned for
+/// radial menu start programs or open websites, or that has macros, isn't added yet: both are returned for
 /// the user to see, and [`finish_preset_import`] adds it (with or without them).
 #[tauri::command]
 pub async fn import_preset(app: AppHandle, game: String) -> Result<Option<PresetImport>, String> {
@@ -598,11 +599,12 @@ pub async fn import_preset(app: AppHandle, game: String) -> Result<Option<Preset
     };
     let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
     let launches = preset_launches(&text, &setting_names(&app)).map_err(|e| format!("{e:#}"))?;
-    if !launches.is_empty() {
+    let macros = preset_macros(&text, &setting_names(&app)).map_err(|e| format!("{e:#}"))?;
+    if !launches.is_empty() || macros > 0 {
         *PENDING_IMPORT.lock().unwrap_or_else(|e| e.into_inner()) = Some((game, text));
-        return Ok(Some(PresetImport { view: None, launches }));
+        return Ok(Some(PresetImport { view: None, launches, macros }));
     }
-    Ok(Some(PresetImport { view: Some(add_imported(&app, &game, &text, false)?), launches }))
+    Ok(Some(PresetImport { view: Some(add_imported(&app, &game, &text, false)?), launches, macros }))
 }
 
 /// The answer to a preset [`import_preset`] held back: `import` false drops it; true adds it,

@@ -75,7 +75,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: vanloads/scpad
-          ref: ${{ inputs.with_driver && inputs.scpad_ref || '6dd66f00897718ddb787366ef9aec9484dba6458' }}
+          ref: ${{ inputs.with_driver && inputs.scpad_ref || '431c1646455344d3e655c7a26bc66cf421436908' }}
           path: .scpad
           persist-credentials: false
       - name: Put scpad next to this repo

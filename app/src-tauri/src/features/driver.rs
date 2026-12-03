@@ -17,8 +17,7 @@ pub struct DriverInfo {
     pub installed: bool,
 }
 
-const FILES: [&str; 8] =
-    ["install-beta.ps1", "uninstall.ps1", "scpad.dll", "scpad.inf", "scpad.cat", "scpadpad.dll", "scpadpad.inf", "scpadpad.cat"];
+const FILES: [&str; 5] = ["install-beta.ps1", "uninstall.ps1", "scpad.dll", "scpad.inf", "scpad.cat"];
 
 fn package(app: &AppHandle) -> Option<std::path::PathBuf> {
     let dir = app.path().resource_dir().ok()?.join("scpad-driver");

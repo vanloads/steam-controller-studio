@@ -44,11 +44,12 @@
   };
 
   // Programs / websites a preset or backup would start (Rust: features/launches.rs), shown in its
-  // import / restore confirmation with the "Keep program launches" switch (off by default).
+  // import / restore confirmation with the "Keep program launches" switch (off by default), and a
+  // warning when the file has macros (Rust: `macros`, how many).
   // `what` is "preset" or "backup"; `keep` ticks the switch; read the answer with keepLaunches(box).
   let launchCss = false;
-  const launchList = (launches, what, keep = false) => {
-    if (!launches?.length) return "";
+  const launchList = (launches, what, keep = false, macros = 0) => {
+    if (!launches?.length && !macros) return "";
     if (!launchCss) {
       launchCss = true;
       css(`
@@ -59,6 +60,9 @@
         .launch-list code { font: var(--fs-sm)/var(--lh-sm) ui-monospace, Consolas, monospace; overflow-wrap: anywhere; user-select: text; }
         .launch-list small, .launch-warn .switch small { display: block; color: var(--text-help); font-size: var(--fs-sm); line-height: var(--lh-sm); }`);
     }
+    const typing = macros ? `<p><b>This ${esc(what)} has ${macros} macro${macros === 1 ? "" : "s"}.</b> A macro can press any keys,
+      even ones that open programs. Only import it if you trust whoever made this file.</p>` : "";
+    if (!launches?.length) return `<div class="launch-warn">${typing}</div>`;
     const progs = launches.some((l) => l.kind === "program");
     const sites = launches.some((l) => l.kind === "website");
     const these = progs && sites ? "programs and websites" : progs ? "programs" : "websites";
@@ -67,8 +71,9 @@
     return `<div class="launch-warn">
       <p><b>This ${esc(what)} opens these ${these}:</b></p>
       <ul class="launch-list">${rows}</ul>
+      ${typing}
       <label class="switch"><span>Keep program launches<small>Off: those buttons and radial menu choices are left unbound.
-        Only turn this on if you trust whoever made this file. Macros are kept either way and can type anything.</small></span><input type="checkbox" data-keep-launches${keep ? " checked" : ""}></label>
+        Only turn this on if you trust whoever made this file.${macros ? " The macros are kept either way." : ""}</small></span><input type="checkbox" data-keep-launches${keep ? " checked" : ""}></label>
     </div>`;
   };
   const keepLaunches = (box) => !!box?.querySelector("[data-keep-launches]")?.checked;

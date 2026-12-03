@@ -219,7 +219,7 @@ nothing is installed until you press the button. Know what it does first:
 - The driver is not signed by a company yet. So a certificate is made on your PC, used to sign the driver and then **added to
   your PC's trusted root certificates**. Its private key is deleted and checked first; if that fails, nothing is trusted or installed.
 - It signs the files that came with the installer, so it does not prove who made them. Download Studio only from this repo's Releases.
-- **Remove driver** takes out the drivers, the certificate and the files. Uninstalling Studio does **not** remove the driver. If
+- **Remove driver** takes out the driver, the certificate and the files. Uninstalling Studio does **not** remove the driver. If
   Studio is already gone, run `C:\ProgramData\scpad\uninstall.ps1` as administrator.
 
 ### Linux

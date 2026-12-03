@@ -25,6 +25,16 @@ pub struct Launch {
     pub place: String,
 }
 
+/// How many macros a settings file has. They can type anything (Win+R and a command too), so an
+/// import asks first even when nothing in it is a launch.
+pub fn macros(v: &Value) -> usize {
+    match v {
+        Value::Array(a) => a.iter().map(macros).sum(),
+        Value::Object(o) => o.iter().map(|(k, x)| usize::from(k == "macro" && x.as_array().is_some_and(|a| !a.is_empty())) + macros(x)).sum(),
+        _ => 0,
+    }
+}
+
 /// True for an output id that starts a program or opens a website. Matches on the prefix (valid
 /// or not), so nothing that could ever be read as a launch is let through.
 pub fn is_launch(s: &str) -> bool {
@@ -232,6 +242,16 @@ mod tests {
         for b in &set.bindings {
             crate::features::actions::check_binding(b).unwrap();
         }
+    }
+
+    #[test]
+    fn macros_are_counted() {
+        let v = json!({ "bindings": [
+            { "from": "R4", "activators": [{ "macro": [{ "Tap": "Key:KeyR" }] }, { "macro": [] }] },
+            { "from": "L4", "activators": [{ "outputs": ["Key:KeyA"] }] }],
+            "chords": [{ "activators": [{ "macro": [{ "Wait": 5 }] }] }] });
+        assert_eq!(macros(&v), 2);
+        assert_eq!(macros(&json!({ "bindings": [] })), 0);
     }
 
     #[test]

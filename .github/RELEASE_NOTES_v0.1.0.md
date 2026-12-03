@@ -34,6 +34,9 @@ Download `Steam Controller Studio_0.1.0_x64-setup.exe` (per-user, no admin promp
 - **Games running as administrator.** Windows blocks input from a normal program into an elevated one. If a game runs as administrator, run the Studio as administrator too, or run the game without elevation.
 - **Double input with Steam.** If Steam Input is also reading the controller, a game can see both. Turn off Steam Input for that game or close Steam. The Studio opens the controller in shared mode, so both can run.
 - **The virtual controller does not work in every game.** Games that use Windows.Gaming.Input, including many recent Unity games, do not see its Xbox mode yet.
+- **Generic controller name on Windows.** Programs can show the virtual controller as "HID VHF Driver" by Microsoft. A second driver used to give it a name, but Windows kept reporting that driver as crashed in tests, so it was removed. **Install driver** also removes it from PCs that have it.
+- **Backups** leave out the games library, game presets and saved sounds.
+- **Imported presets and backups can contain macros,** which can press any keys. Studio warns before importing one; only import files from people you trust.
 - Linux builds are less tested than Windows. There is no macOS build.
 
 ### Notes

@@ -277,10 +277,10 @@ if ($setup) {
   # What the Install driver / Remove driver buttons run, from the installed folder.
   Invoke-Check 'NSIS: the scpad driver package is in the install folder' {
     $script:drv = Join-Path ${script:nsisDir} 'scpad-driver'
-    $miss = 'install-beta.ps1', 'uninstall.ps1', 'scpad.dll', 'scpad.inf', 'scpad.cat', 'scpadpad.dll', 'scpadpad.inf', 'scpadpad.cat' |
+    $miss = 'install-beta.ps1', 'uninstall.ps1', 'scpad.dll', 'scpad.inf', 'scpad.cat' |
       Where-Object { -not (Test-Path (Join-Path $script:drv $_)) }
     if ($miss) { throw "missing: $($miss -join ', ')" }
-    'all 8 files'
+    'all 5 files'
   }
   if (-not $DriverDir) {
     Invoke-Check 'NSIS: the bundled driver installs and its device starts' {

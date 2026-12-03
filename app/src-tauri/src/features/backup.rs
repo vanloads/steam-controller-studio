@@ -54,6 +54,8 @@ pub struct Summary {
     pub files: Vec<String>,
     /// Programs and websites the backup's remaps and radial menus would open.
     pub launches: Vec<Launch>,
+    /// How many macros it has (they can type anything).
+    pub macros: usize,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -168,7 +170,7 @@ pub fn parse(text: &str) -> Result<Bundle> {
 }
 
 pub fn summary(b: &Bundle) -> Summary {
-    Summary { app_version: b.app_version.clone(), created: b.created.clone(), files: b.files.keys().cloned().collect(), launches: find_launches(b) }
+    Summary { app_version: b.app_version.clone(), created: b.created.clone(), files: b.files.keys().cloned().collect(), launches: find_launches(b), macros: b.files.values().map(launches::macros).sum() }
 }
 
 /// Every program / website launch in the backup's files.

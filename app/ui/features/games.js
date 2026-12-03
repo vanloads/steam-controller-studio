@@ -141,7 +141,7 @@
   let renaming = null; // preset id being renamed
   let confirmDelete = null;
   let openOv = null; // overlay preset id whose game changes are open for editing
-  let importing = null; // { game, launches }: a picked preset that starts programs, waiting for an answer
+  let importing = null; // { game, launches, macros }: a picked preset that starts programs or has macros, waiting for an answer
   const icons = new Map(); // game id -> data URL or null (no icon)
   let steam = null; // SteamInputStatus: read from Steam's settings at start and when the page opens
   const forced = (id) => steam?.forced.find((f) => f.game_id === id);
@@ -360,7 +360,7 @@
         ${others.length ? `<select data-copy aria-label="Copy a preset"><option value="">Copy a preset from…</option>${others.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join("")}</select>` : ""}
         <button data-act="import"><span class="icon">file_open</span>Import</button>
       </div>
-      ${importing?.game === x.id ? `<div class="gm-import">${Studio.launchList(importing.launches, "preset", importing.keep)}
+      ${importing?.game === x.id ? `<div class="gm-import">${Studio.launchList(importing.launches, "preset", importing.keep, importing.macros)}
         <div class="gm-new"><button data-act="import-ok"><span class="icon">file_open</span>Import</button>
         <button class="ghost" data-act="import-cancel">Cancel</button></div></div>` : ""}
       <div class="gm-actions">
@@ -527,7 +527,7 @@
     } else if (d.act === "import" && x) {
       const r = await run(() => invoke("import_preset", { game: x.id }));
       if (r?.view) { importing = null; games = r.view; status("Preset imported.", "ok"); render(); }
-      else if (r?.launches?.length) { importing = { game: x.id, launches: r.launches }; renderDetail(); }
+      else if (r) { importing = { game: x.id, launches: r.launches, macros: r.macros }; renderDetail(); }
     } else if ((d.act === "import-ok" || d.act === "import-cancel") && x) {
       const keepLaunches = Studio.keepLaunches($("gm-detail"));
       const ok = d.act === "import-ok";

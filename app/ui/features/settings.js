@@ -350,7 +350,7 @@
     box.innerHTML = `<p><b>Restore ${esc(name)}?</b></p>
       <p class="hint">Made ${esc(when(info.created))}${info.app_version ? ` with version ${esc(info.app_version)}` : ""}, ${n}
       settings file${n === 1 ? "" : "s"}. Your current settings are saved as a backup first, then replaced.</p>
-      ${Studio.launchList(info.launches, "backup")}
+      ${Studio.launchList(info.launches, "backup", false, info.macros)}
       <div class="sys-row"><button data-sys="do-restore"><span class="icon">settings_backup_restore</span>Restore</button>
       <button class="ghost" data-sys="cancel">Cancel</button></div>`;
     box.hidden = false;

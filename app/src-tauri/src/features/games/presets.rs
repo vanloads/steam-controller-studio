@@ -64,6 +64,11 @@ pub fn preset_launches(text: &str, names: &[&str]) -> anyhow::Result<Vec<Launch>
     Ok(files.flat_map(|(k, val)| launches::scan(k, val)).collect())
 }
 
+/// How many macros an exported preset has (nothing is written).
+pub fn preset_macros(text: &str, names: &[&str]) -> anyhow::Result<usize> {
+    Ok(read_preset(text, names)?.get("files").map_or(0, launches::macros))
+}
+
 /// Reads an exported preset (checks it) and writes its known setting files into `dir`.
 /// Returns its name, colour and kind (overlay if it holds `overrides`). Unknown names and
 /// non-object values are refused. Program and website launches are left out (the buttons stay

@@ -25,7 +25,7 @@
       <li>The driver isn't signed by a company yet (beta). So a certificate is made on this PC, used to sign the driver,
         and <b>added to this PC's trusted root certificates</b>. Its private key is deleted first, and the install stops if
         that fails.</li>
-      <li>Two small user-mode drivers are installed (no kernel code). A copy is kept in C:\\ProgramData\\scpad.</li>
+      <li>A small user-mode driver is installed (no kernel code). A copy is kept in C:\\ProgramData\\scpad.</li>
     </ul>
     <p><b>Before you go on</b></p>
     <ul>
@@ -34,7 +34,7 @@
       <li>Work or school PCs may block it. It is an experiment with very little testing.</li>
       <li>Uninstalling Studio does <b>not</b> remove the driver. Use Remove driver first.</li>
     </ul>`;
-  const REMOVE = `<p>This removes both drivers, the certificate and C:\\ProgramData\\scpad. Games stop seeing the virtual
+  const REMOVE = `<p>This removes the driver, the certificate and C:\\ProgramData\\scpad. Games stop seeing the virtual
     controller. Close games that are using it first. Windows asks for administrator rights once.</p>`;
 
   let info = null;
