@@ -241,6 +241,7 @@
     box.innerHTML = `
       <label class="switch"><input type="checkbox" data-ov="pad" ${o.virtual_pad !== false ? "checked" : ""}><span>Virtual controller on</span></label>
       <label class="switch"><input type="checkbox" data-ov="xinput" ${o.xinput ? "checked" : ""}><span>Show it as an Xbox controller (for games that don't see it, e.g. with Steam Input off)</span></label>
+      <p class="hint">Don't use these in games whose rules or anti-cheat forbid virtual controllers.</p>
       <div class="gm-ov-pads">${pad("left")}${pad("right")}</div>`;
     box.onchange = (e) => {
       const t = e.target;

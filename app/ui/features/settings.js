@@ -45,8 +45,9 @@
       <section class="card">
         <h2>Backup</h2>
         <p class="hint">One file with all your settings: profiles, remaps, sticks, trackpads, gyro, haptics, light and the 3D
-          look. Saved in <span id="sys-backups-dir">Documents\\Steam Controller Studio\\Backups</span>. App colours and the stick
-          motion below are not included.</p>
+          look. Saved in <span id="sys-backups-dir">Documents\\Steam Controller Studio\\Backups</span>. Not included: the games library and game
+          presets, saved sounds, app colours and the stick motion below. A backup can contain macros that type anything, so
+          only restore files you trust.</p>
         <div class="sys-row">
           <button id="sys-backup"><span class="icon">backup</span>Back up settings</button>
           <button class="ghost" id="sys-restore"><span class="icon">settings_backup_restore</span>Restore from backup</button>
@@ -91,6 +92,9 @@
       </section>
       <section class="card set-about">
         <h2>About</h2>
+        <p class="hint"><b>This is an experiment in active development, not a finished product.</b> It is an open-source project started by
+        one person, and nobody makes money from it. Bugs are fixed as fast as possible, but there is no support team and no promised time.
+        Please report problems on GitHub: github.com/vanloads/steam-controller-studio/issues</p>
         <p class="hint">Steam Controller Studio is an unofficial, open-source tool made by fans. It is not affiliated with,
         endorsed or sponsored by Valve Corporation. Steam, Steam Deck and Steam Controller are trademarks of Valve.
         The SteamOS look is a homage drawn from scratch: no Valve fonts or UI artwork are included. The 3D model and button

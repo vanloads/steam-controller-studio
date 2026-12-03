@@ -46,12 +46,10 @@ release (or bump the version) first.
   publisher" text; the warning itself fades as a signed publisher builds reputation.
 - **WebView2**: Windows 10/11 normally has it. If not, the installer downloads Microsoft's
   bootstrapper (needs internet).
-- **scpad driver (virtual controller, beta)**: the installer does **not** install it yet.
-  Remapping to keys and mouse works without it. To use the virtual controller, users run the scpad
-  driver package's `install-beta.ps1` as administrator (a certificate made on their PC; labelled
-  beta until it is signed). Until then the Controller page says "The scpad driver is not installed
-  on this PC yet." next to the pad switch. Linux: the .deb / .rpm install its udev rule and load
-  `uhid`; nothing else is needed.
+- **scpad driver (virtual controller, beta)**: the release build compiles the driver package from the pinned scpad commit
+  and puts it in the installers (`app/src-tauri/tauri.driver.conf.json`). It is installed only when the user presses
+  **Install driver** on the Controller page. Builds without that config have no button. On Linux, the .deb / .rpm
+  install scpad's udev rule and load `uhid`; nothing else is needed.
 - **Building**: scpad-client comes from the `vanloads/scpad` repo, checked out next to this one as
   `../scpad`. CI and release jobs check it out at a pinned commit.
 - **Steam**: Steam Input can also be reading the controller. The Studio opens it in shared mode,
@@ -65,9 +63,9 @@ release (or bump the version) first.
   `productName` too: the MSI upgrade code is derived from it, so renaming would install side by
   side instead of upgrading.
 - If the Studio is running (it lives in the tray), the installer asks to close it.
-- "Start with Windows" writes `HKCU\...\Run` with the installed exe path. Uninstalling doesn't
-  remove that value; turn the option off in Settings first, or the leftover entry is harmless
-  (it points at a missing file).
+- "Start with Windows" writes `HKCU\...\Run`; the NSIS uninstaller removes it (the MSI is unchecked).
+- The NSIS uninstaller also runs `studio.exe --cleanup-hints` (`nsis-hooks.nsh`), which removes the SDL variables a killed
+  Studio may have left. The MSI does not.
 
 ## Code signing (optional, off until secrets exist)
 

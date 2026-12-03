@@ -2,7 +2,7 @@
 
 First public release. An unofficial, open-source PC companion app for the 2026 Steam Controller. Not affiliated with Valve.
 
-**This is an experiment in active development, not a finished product.** Expect bugs. It is free, non-commercial and tested on very little hardware. Read the README's [games list](https://github.com/vanloads/steam-controller-studio#games) and anti-cheat warning before using the virtual controller.
+**This is an experiment in active development, not a finished product.** Expect bugs. It is free, non-commercial, started by one person and tested on very little hardware. Bugs will be fixed as fast as possible, with no promised time. Read the README's [games list](https://github.com/vanloads/steam-controller-studio#games) and anti-cheat warning before using the virtual controller.
 
 ### What it does
 
@@ -14,14 +14,14 @@ First public release. An unofficial, open-source PC companion app for the 2026 S
 - **Trackpads** in mouse, scroll, D-pad, key-grid and joystick modes, with pressure-based clicks.
 - **Haptics:** Steam-style clicks and ticks, adjustable per pad.
 - **Gyro mouse, stick and trigger tuning, LED colour, diagnostics.**
-- **Designs and decals** for the 3D model, and a **Skin Maker** that exports a print-shop PDF and cut files for 3M vinyl skins.
+- **Designs and decals** for the 3D model, and a **Skin Maker** that exports a print-shop PDF and cut files for 3M vinyl skins. **Not tested on a physical controller:** the shapes come from Valve's CAD model, the same one the 3D view uses.
 - **System:** tray icon, start with Windows, settings backup, battery and connection notices.
 
 ### Requirements
 
 - Windows 10 or 11, 64-bit (x64).
 - Microsoft Edge WebView2 runtime. Windows 10/11 normally has it; if not, the installer downloads it (needs internet).
-- Optional (beta): the scpad driver for the virtual controller (run its `install-beta.ps1` as administrator). Key and mouse remapping work without it. The installer does not install drivers.
+- Optional (beta): the scpad driver for the virtual controller. Use **Install driver** on the Controller page; it explains what it changes on your PC first. Key and mouse remapping work without it.
 
 ### Install
 

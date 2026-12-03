@@ -258,7 +258,8 @@ function onController(state) {
   if (state.connected !== shownConn || state.transport !== shownVia) {
     shownConn = state.connected;
     shownVia = state.transport;
-    const text = state.connected ? `Connected via ${state.transport}` : "Controller not found. Turn it on, or plug it in.";
+    const text = state.connected ? `Connected via ${state.transport}` : "Controller not found. Turn it on, or plug it in." +
+      (Studio.linux ? " If it is on, the udev rule may be missing: see Install > Linux in the README." : "");
     $("status-dot").classList.toggle("on", state.connected);
     $("status-text").textContent = text;
     $("status-text").parentElement.title = text; // the chip may shorten it on small windows
@@ -317,7 +318,7 @@ function onKey(e) {
 
 function onPadStatus(s) {
   $("pad-output").checked = s.enabled;
-  $("pad-output").disabled = !s.available;
+  $("pad-output").disabled = !s.available && !s.enabled; // it can always be turned off
   let text, cls = "";
   if (!s.available) {
     text = s.reason || "The virtual controller isn't available on this PC.";
@@ -328,7 +329,7 @@ function onPadStatus(s) {
   } else if (s.active) {
     text = "On for this profile. Games see a Steam Controller with your remaps, both trackpads, gyro and rumble. " +
       (Studio.linux
-        ? "After your next login, games and Steam see only this one, not the real controller as well."
+        ? "A game may show the real controller as well. The README has launch options that hide it."
         : "Games and Steam you start from now on see only this one, not the real controller as well.");
     cls = "ok";
   } else if (s.enabled) {

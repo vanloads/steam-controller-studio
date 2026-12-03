@@ -114,17 +114,37 @@ fn apply_profile(app: &AppHandle) {
     if let Some(x) = app.try_state::<PadXInput>() {
         x.0.store(overlay.is_some_and(|o| o.overrides.xinput), Ordering::Relaxed);
     }
+    // Without the driver the controller's built-in mouse stays on.
+    let available = availability().0;
     if let Some(n) = app.try_state::<super::DeviceNeeds>() {
-        n.set("virtual_pad", super::Need::LizardOff, on);
+        n.set("virtual_pad", super::Need::LizardOff, on && available);
     }
     // Hide the real controller from games only when a virtual one can take its place.
-    hints::set(on && availability().0);
+    hints::set(on && available);
     set_status(app, |s| {
         s.enabled = on;
         if !on {
             s.error = None;
         }
     });
+}
+
+/// Unplugs the pad while the driver is installed or removed (`driver.rs`); waits briefly for it.
+pub fn pause(app: &AppHandle) {
+    if let Some(out) = app.try_state::<PadOutput>() {
+        out.0.store(false, Ordering::Relaxed);
+    }
+    let t = Instant::now();
+    while app.state::<Mutex<PadStatus>>().lock().unwrap().active && t.elapsed() < Duration::from_secs(3) {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+/// After [`pause`]: looks for the driver again and puts the profile's choice back.
+pub fn resume(app: &AppHandle) {
+    let (available, reason) = availability();
+    set_status(app, |s| (s.available, s.reason) = (available, reason));
+    apply_profile(app);
 }
 
 fn reload(app: &AppHandle) {
@@ -531,6 +551,11 @@ impl PadSlot {
 
 /// From `system::shutdown` on exit: games started later see the real controller again.
 pub fn on_exit() {
+    hints::set_now(false);
+}
+
+/// `studio.exe --cleanup-hints` (the uninstaller runs it): removes what a killed Studio left behind.
+pub fn clear_hints() {
     hints::set_now(false);
 }
 

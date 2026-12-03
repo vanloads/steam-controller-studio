@@ -16,6 +16,7 @@ pub mod audio;
 pub mod autoprofile;
 pub mod backup;
 pub mod diagnostics;
+pub mod driver;
 pub mod games;
 pub mod gyro;
 pub mod haptics;

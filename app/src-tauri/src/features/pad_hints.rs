@@ -5,7 +5,9 @@
 //! Studio quits:
 //! - Windows: `HKCU\Environment`, then `WM_SETTINGCHANGE "Environment"` so Explorer (and what it
 //!   starts next) picks them up. Programs already running keep what they had.
-//! - Linux: `~/.config/environment.d/90-steam-controller-studio.conf`, read at the next login.
+//! - Linux: nothing is set. `environment.d` is read only at login, so it can't follow the pad being
+//!   turned on and off; the README gives the launch options instead. A file written by an older
+//!   Studio is removed.
 //!
 //! A value the user already had for these variables is kept: ours are appended, and only ours
 //! are removed again.
@@ -14,6 +16,7 @@ use std::sync::Mutex;
 
 /// The real controller's USB IDs (wired, receiver / puck, Bluetooth variants).
 pub const IGNORED: [&str; 4] = ["0x28DE/0x1302", "0x28DE/0x1303", "0x28DE/0x1304", "0x28DE/0x1305"];
+#[cfg_attr(not(windows), allow(dead_code))]
 pub const VARS: [&str; 2] = ["SDL_GAMECONTROLLER_IGNORE_DEVICES", "SDL_HIDAPI_IGNORE_DEVICES"];
 
 /// What was last written (None: nothing yet this run, so the first call always writes; that
@@ -162,31 +165,12 @@ mod os {
         Some(base.join("environment.d").join("90-steam-controller-studio.conf"))
     }
 
-    pub fn contents() -> String {
-        let ids = super::IGNORED.join(",");
-        let mut s = String::from(
-            "# Written by Steam Controller Studio while its virtual controller is on, and removed when it\n\
-             # is off: SDL games then see only the virtual controller, not the real one as well.\n",
-        );
-        for v in super::VARS {
-            s.push_str(&format!("{v}={ids}\n"));
-        }
-        s
-    }
-
-    pub fn write(on: bool) -> anyhow::Result<()> {
+    pub fn write(_on: bool) -> anyhow::Result<()> {
         let Some(path) = file() else { anyhow::bail!("no home folder") };
-        if on {
-            if std::fs::read_to_string(&path).ok().as_deref() != Some(contents().as_str()) {
-                std::fs::create_dir_all(path.parent().unwrap())?;
-                std::fs::write(&path, contents())?;
-            }
-        } else if let Err(e) = std::fs::remove_file(&path)
-            && e.kind() != std::io::ErrorKind::NotFound
-        {
-            return Err(e.into());
+        match std::fs::remove_file(&path) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
+            _ => Ok(()),
         }
-        Ok(())
     }
 }
 
@@ -207,14 +191,5 @@ mod tests {
         assert_eq!(without_ours(None), None);
         assert_eq!(without_ours(Some(&format!("0x045E/0x028E, {OURS}"))), Some("0x045E/0x028E".into()));
         assert_eq!(without_ours(Some(&with_ours(Some("0x1234/0x5678")))), Some("0x1234/0x5678".into()));
-    }
-
-    #[cfg(not(windows))]
-    #[test]
-    fn linux_file_sets_both_variables() {
-        let c = os::contents();
-        for v in VARS {
-            assert!(c.contains(&format!("{v}={OURS}\n")), "{c}");
-        }
     }
 }

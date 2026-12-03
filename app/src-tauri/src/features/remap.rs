@@ -168,17 +168,19 @@ pub struct BindingStore {
 
 /// Writes `set` to `path` (pretty JSON), creating the folder if needed.
 fn write(path: &std::path::Path, set: &ActionSet) -> Result<()> {
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir)?;
-    }
-    std::fs::write(path, serde_json::to_string_pretty(set)?).with_context(|| format!("writing {}", path.display()))
+    super::backup::write_atomic(path, &serde_json::to_string_pretty(set)?)
 }
 
 impl BindingStore {
-    /// Loads a bindings file (either format); a missing file is an empty set.
+    /// Loads a bindings file (either format); a missing file is an empty set. So is a damaged one,
+    /// which is kept as `bindings.json.bad`: one bad file must not stop the app from starting.
     pub fn load(path: PathBuf) -> Result<Self> {
-        let set = match std::fs::read_to_string(&path) {
-            Ok(text) => ActionSet::parse(&text).with_context(|| format!("reading {}", path.display()))?,
+        let set = match std::fs::read(&path) {
+            Ok(bytes) => ActionSet::parse(&String::from_utf8_lossy(&bytes)).unwrap_or_else(|e| {
+                eprintln!("bindings: {} is damaged, starting empty: {e:#}", path.display());
+                crate::store::keep_bad(&path);
+                ActionSet::default()
+            }),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => ActionSet::default(),
             Err(e) => return Err(e).with_context(|| format!("reading {}", path.display())),
         };
@@ -384,6 +386,16 @@ mod tests {
         assert!(s.set_button(bad).is_err());
         s.remove_button("R4", 0).unwrap();
         assert_eq!(s.len(), 1);
+    }
+
+    #[test]
+    fn a_damaged_file_loads_empty_and_is_kept() {
+        let path = temp("damaged");
+        for bad in ["{\"version\": 2, \"bind", "{\"bindings\": 7}", ""] {
+            std::fs::write(&path, bad).unwrap();
+            assert_eq!(BindingStore::load(path.clone()).unwrap().len(), 0);
+            assert_eq!(std::fs::read_to_string(path.with_file_name("bindings.json.bad")).unwrap(), bad);
+        }
     }
 
     #[test]

@@ -52,7 +52,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: vanloads/scpad
-          ref: ef5e17a43a96e0868f2d05506a8f317d6af85c93
+          ref: 6dd66f00897718ddb787366ef9aec9484dba6458
           path: .scpad
           persist-credentials: false
       - name: Put scpad next to this repo
@@ -84,6 +84,16 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
 
       - uses: Swatinem/rust-cache@v2
+
+      # The scpad driver package for the Install driver button (tauri.driver.conf.json), built from
+      # the scpad commit checked out above. Unsigned: install-beta.ps1 signs it on the user's PC.
+      - name: Build the scpad driver package
+        shell: pwsh
+        run: |
+          ../scpad/driver/windows/build.ps1 -WdkVersion 10.0.26100.6584
+          New-Item -ItemType Directory -Force target/scpad-driver | Out-Null
+          Copy-Item ../scpad/target/driver/package/* target/scpad-driver/
+          Get-ChildItem target/scpad-driver | Select-Object Name, Length
 
       # Azure Artifact Signing (preferred). Runs only when all six secrets exist. Downloads the
       # signtool dlib, writes the metadata file and a Tauri config override whose signCommand
@@ -137,14 +147,15 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           projectPath: app
-          args: ${{ steps.azsign.outputs.args || steps.cert.outputs.args }}
+          args: --config src-tauri/tauri.driver.conf.json ${{ steps.azsign.outputs.args || steps.cert.outputs.args }}
           tagName: ${{ steps.version.outputs.tag }}
           releaseName: Steam Controller Studio ${{ steps.version.outputs.tag }}
           releaseBody: |
             **Windows 10/11 (x64):** download the `-setup.exe` (per-user, no admin) or the `.msi`.
-            **Linux (x64):** the `.deb` (Ubuntu, Debian, Mint, Pop!_OS), the `.rpm` (Fedora, openSUSE) or the `.AppImage` (any distro). The .deb/.rpm install the udev rule for the controller; with the AppImage, install `70-steam-controller-studio.rules` from the repo's `scripts/linux/` once.
+            **Linux (x64):** the `.deb` (Ubuntu, Debian, Mint, Pop!_OS), the `.rpm` (Fedora, openSUSE) or the `.AppImage` (any distro). The .deb/.rpm install the udev rule for the controller; with the AppImage, copy `70-steam-controller-studio.rules` and `70-scpad.rules` to `/etc/udev/rules.d/` and `scpad-uhid.conf` to `/etc/modules-load.d/` (all in the repo's `scripts/linux/`), then restart.
 
-            - Windows: the virtual controller for games needs the scpad driver (beta; optional, remapping to keys and mouse works without it).
+            - Windows: the virtual controller for games needs the scpad driver (beta, optional). Install it with **Install driver** on the Controller page, which explains what it changes first. Remapping to keys and mouse works without it.
+            - This is an experiment in active development, started by one person. The Skin Maker's files have not been tested on a physical controller.
             - Unsigned builds show a SmartScreen warning: click "More info" then "Run anyway".
           releaseDraft: true
           prerelease: false
@@ -174,7 +185,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: vanloads/scpad
-          ref: ef5e17a43a96e0868f2d05506a8f317d6af85c93
+          ref: 6dd66f00897718ddb787366ef9aec9484dba6458
           path: .scpad
           persist-credentials: false
       - name: Put scpad next to this repo

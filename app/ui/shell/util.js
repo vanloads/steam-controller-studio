@@ -68,7 +68,7 @@
       <p><b>This ${esc(what)} opens these ${these}:</b></p>
       <ul class="launch-list">${rows}</ul>
       <label class="switch"><span>Keep program launches<small>Off: those buttons and radial menu choices are left unbound.
-        Only turn this on if you trust whoever made this file.</small></span><input type="checkbox" data-keep-launches${keep ? " checked" : ""}></label>
+        Only turn this on if you trust whoever made this file. Macros are kept either way and can type anything.</small></span><input type="checkbox" data-keep-launches${keep ? " checked" : ""}></label>
     </div>`;
   };
   const keepLaunches = (box) => !!box?.querySelector("[data-keep-launches]")?.checked;

@@ -258,7 +258,8 @@ pub fn import_steam_layout(
         Ok(n)
     };
     let store = app.try_state::<Mutex<BindingStore>>().ok_or("remaps are not ready yet")?;
-    let imported = if profiles.active() == profile_index {
+    // (With a game preset open, the live store points at the preset instead.)
+    let imported = if profiles.active() == profile_index && profiles.context().is_none() {
         // The live store points at this profile's file, so the change takes effect right away.
         apply(&mut store.lock().unwrap())?
     } else {

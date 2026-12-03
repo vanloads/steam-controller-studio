@@ -11,10 +11,14 @@ mod reader;
 mod settings;
 mod store;
 
-use features::{audio, backup, diagnostics, gyro, haptics, lighting, overlay, pad, pose, profiles, remap, skins, steam_import, system, trackpad, tuning};
+use features::{audio, backup, diagnostics, driver, gyro, haptics, lighting, overlay, pad, pose, profiles, remap, skins, steam_import, system, trackpad, tuning};
 use tauri::Manager;
 
 fn main() {
+    if std::env::args().any(|a| a == "--cleanup-hints") {
+        pad::clear_hints();
+        return;
+    }
     // Another copy already running: it has been asked to show its window.
     if !system::claim_single_instance() {
         return;
@@ -65,6 +69,9 @@ fn main() {
             // Virtual controller
             pad::get_pad_status,
             pad::set_pad_enabled,
+            driver::get_driver_info,
+            driver::install_driver,
+            driver::remove_driver,
             pad::get_emulator_server,
             pad::set_emulator_server,
             // Haptic audio

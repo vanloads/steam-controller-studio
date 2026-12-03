@@ -72,13 +72,13 @@
   <div class="sm-grid">
     <div class="sm-col">
       <section class="card">
-        <p class="sm-note">Make a printable 3M vinyl skin for the face plate and both trackpads. Buttons aren't covered.</p>
+        <p class="sm-note">Design a vinyl skin for the face plate and both trackpads. Buttons aren't covered. <b>Untested:</b> nobody has cut one and put it on a real controller yet.</p>
         <div class="seg" id="sm-src">
           <button data-src="image" class="on">Your picture</button>
           <button data-src="design">Studio look</button>
         </div>
         <label class="switch" id="sm-back-wrap" hidden><input type="checkbox" id="sm-back"><span>Back plate too</span></label>
-        <p class="sm-note" id="sm-back-note" hidden>The back plate wraps around the grips. It needs about 3% stretch there: warm the film gently while you lay it.</p>
+        <p class="sm-note" id="sm-back-note" hidden>The back plate wraps around the grips. By calculation it needs about 3% stretch there: warm the film gently while you lay it.</p>
       </section>
 
       <section class="card" id="sm-image-card">
@@ -130,9 +130,10 @@
       <section class="card">
         <div class="sm-row"><span>Export at</span><div class="seg" id="sm-xdpi"><button data-d="300" class="on">300 dpi</button><button data-d="600">600 dpi</button></div></div>
         <div class="sm-row" id="sm-clear-row" hidden><span>Opening gap</span><div class="seg" id="sm-clear"></div></div>
+        <div class="beta-note" role="note"><span class="nav-badge">Untested</span><span><b>Nobody has cut one of these and put it on a real controller yet.</b> The shapes come from the same Valve CAD model as the 3D view, not from measuring a controller, so the fit is unproven. Print the 1:1 paper test page and check it on your controller before you pay for vinyl.</span></div>
         <button class="primary" id="sm-export" disabled><span class="icon">print</span>Export print files</button>
         <div class="sm-status" id="sm-status"></div>
-        <p class="sm-note">You get a print-shop PDF (art at true size + CutContour cut line + spec page), the art as PNG, a self-contained print-and-cut SVG, the cut line as SVG (mm, plus 72 and 96 px/in copies for Silhouette and Cricut) and DXF, and a 1:1 paper test page. The opening gap is the space left between the vinyl and each button, stick and trackpad, measured on the controller. Print on 3M IJ180 with 8518 (gloss) or 8520 (matte) laminate and contour-cut with a blade. Don't laser-cut it: wrap vinyl is PVC.</p>
+        <p class="sm-note">You get a print-shop PDF (art at true size + CutContour cut line + spec page), the art as PNG, a self-contained print-and-cut SVG, the cut line as SVG (mm, plus 72 and 96 px/in copies for Silhouette and Cricut) and DXF, and a 1:1 paper test page. The opening gap is the space left between the vinyl and each button, stick and trackpad, worked out from Valve's CAD model. Print on 3M IJ180 with 8518 (gloss) or 8520 (matte) laminate and contour-cut with a blade. Don't laser-cut it: wrap vinyl is PVC.</p>
       </section>
     </div>
 
@@ -146,7 +147,7 @@
         <div class="sm-flat" id="sm-flat" hidden></div>
         <div class="sm-busy" id="sm-busy"></div>
       </div>
-      <p class="sm-note">The preview shows the skin cut exactly as it will be: 0.5 mm clear of every button, stopping where the shell curves away. Keep faces and text 3 mm away from edges and openings (the dashed line on the print sheet).</p>
+      <p class="sm-note">The preview shows the cut lines on Valve's CAD model: clear of every button by the gap you choose, stopping where the shell curves away. A real controller may differ. Keep faces and text 3 mm away from edges and openings (the dashed line on the print sheet).</p>
     </div>
   </div>`;
 
@@ -711,6 +712,7 @@
         : { kind: a.kind === "continue" ? "continues the face plate" : "plain colour" }]));
       const info = {
         made_with: "Steam Controller Studio Skin Maker (unofficial; not affiliated with Valve)",
+        fit_tested: false, fit_note: "Not tested on a physical controller. Geometry is from Valve's CAD model. Try the paper test print first.",
         kit_size_mm: kit.size_mm, dpi: exportDpi, back_plate: !!kit.back, opening_clearance_mm: kit.clearance,
         source: look
           ? { design: typeof look.look === "string" ? look.look : look.look?.id ?? "custom", labels: look.labels, decals: look.decals?.list().filter((d) => d.position).length ?? 0, glow }
@@ -727,7 +729,8 @@
         ...(backP ? [["Back plate", `${mm(backP.size_mm)} mm with ${backP.openings} openings (top of the sheet); needs about ${Math.ceil(backP.stretch_needed_p95_pct)}% stretch around the grips, so post-heat it`]] : []),
         ["Art", `${exportDpi} dpi, sRGB, 2 mm bleed past every cut line`],
         ["Cut line", "vector paths in spot colour \"CutContour\" (overprint); contour cut only, no kiss-cut border"],
-        ...(kit.clearance != null ? [["Openings", `${kit.clearance} mm clear of every button, stick and trackpad edge (measured on the controller)`]] : []),
+        ...(kit.clearance != null ? [["Openings", `${kit.clearance} mm clear of every button, stick and trackpad edge (from Valve's CAD model, not measured on a controller)`]] : []),
+        ["Fit", "NOT TESTED on a physical controller. Check the paper test page before cutting vinyl"],
         ["Film", "3M IJ180mC or IJ180Cv3 (cast wrap film, air-release adhesive)"],
         ["Laminate", "3M 8518 gloss or 8520 matte"],
         ["Cutting", "blade (plotter / print-and-cut). Do NOT laser-cut: wrap films are PVC."],
@@ -748,7 +751,7 @@
       ];
       if (window.__TAURI__) {
         const dir = await invoke("export_skin_files", { folder: base, files: files.map(({ name, text, base64 }) => ({ name, text, base64 })) });
-        st.textContent = `Saved to ${dir}`;
+        st.textContent = `Saved to ${dir}. Try the paper test print on your controller before cutting vinyl.`;
       } else {
         for (const f of files) {
           const blob = f.text != null ? new Blob([f.text]) : new Blob([f.bytes], { type: f.type });

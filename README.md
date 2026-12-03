@@ -21,7 +21,9 @@ haptics, gyro, trackpads, a live 3D controller built from Valve's CAD, and print
 
 - **An experiment.** It exists to find out whether the idea would work at all.
 - **Not a way to make money.** Nothing here is sold, there are no paid features, and it is not a business.
-- **Unfinished.** This is the first public revision of code that is still changing. Issues may be answered slowly or not at all.
+- **Unfinished.** This is the first public revision of code that is still changing.
+- **Started by one person.** Bug reports are welcome and bugs will be fixed as fast as possible, but there is no support
+  team and no promised time. It is open source, so fixes from others are welcome too.
 - **No warranty**, as the licence says. You run it at your own risk.
 
 ### Have an AI model check the code
@@ -55,8 +57,9 @@ remove names, serial numbers and tokens from logs before pasting them anywhere.
 - **Gyro mouse, stick and trigger tuning, LED colour, diagnostics.**
 - **Designs and decals:** 20+ looks (retro, Miami noir, GT1 livery and more), your own colours,
   and pictures or text you can drag onto the model.
-- **Skin Maker:** bake any look onto a cut-ready 3M vinyl skin kit and export a print-shop PDF,
-  PNG and SVG/DXF cut files.
+- **Skin Maker (untested on a real controller):** bake any look onto a 3M vinyl skin kit and export a print-shop PDF,
+  PNG and SVG/DXF cut files. **Nobody has cut one and put it on a physical controller yet.** The shapes come from the
+  same Valve CAD model as the 3D view, so check the 1:1 paper test page before you pay for vinyl.
 - **On-screen overlay:** a radial menu and profile toast drawn over games.
 - **Steam layout import:** bring a Steam Input layout's button bindings into a profile.
 - **Emulator server:** an optional local DSU server (off by default) that shares the controller's motion and pads with emulators.
@@ -121,8 +124,10 @@ decides *what* the pad reports; scpad makes the operating system show that pad t
   trackpad joysticks, then sends it. Rumble from the game comes back and is played on the controller's motors.
 - **Xbox mode:** a game can ask for an XInput pad instead. Studio unplugs the Steam pad and plugs in the XInput one, so
   there is only one at a time.
-- **One controller per game:** while the pad is on, Studio sets two per-user SDL variables that tell games to ignore the
-  real controller. They are removed when the pad is turned off or Studio quits.
+- **One controller per game (Windows):** while the pad is on, Studio sets two per-user SDL variables that tell games to ignore
+  the real controller. They are removed when the pad is turned off, Studio quits or the setup.exe version is uninstalled. If
+  Studio was killed and never started again, run `studio.exe --cleanup-hints`, or delete the `0x28DE/...` entries from
+  `SDL_GAMECONTROLLER_IGNORE_DEVICES` and `SDL_HIDAPI_IGNORE_DEVICES` in your user environment variables.
 - **Versions must match.** Client and driver both check a protocol version. Update the app and driver together.
   CI builds against one pinned scpad commit (see `.github/workflows/ci.yml`).
 - **On Linux** there is no driver to install: scpad uses the kernel's `/dev/uhid`, plus a udev rule for permission.
@@ -131,6 +136,8 @@ decides *what* the pad reports; scpad makes the operating system show that pad t
 - The UI is plain JavaScript in a Tauri 2 window. three.js draws the controller, and there is no front-end build step.
 - Settings are JSON files in the app's config folder (`%APPDATA%\dev.local.steam-controller-studio` on Windows), with
   separate files per profile. Imported presets and backups have program and website launches removed unless you keep them.
+  Macros are kept and can type anything, so only import files you trust. A damaged file is kept as `<name>.json.bad`.
+- Settings backups do not include the games library, game presets or saved sounds yet.
 - Studio reads Steam's settings to warn about Steam Input conflicts, and never writes them.
 
 ## Games
@@ -197,14 +204,36 @@ Download the latest `-setup.exe` (per-user, no admin) or `.msi` from
 [Releases](https://github.com/vanloads/steam-controller-studio/releases) and run it.
 
 - Unsigned builds trigger SmartScreen: click **More info > Run anyway**.
-- Optional, for the virtual controller games see: install the [scpad driver](https://github.com/vanloads/scpad#for-users)
-  (beta, unsigned). Run its `install-beta.ps1` as administrator; it creates a certificate trusted on your PC only, and
-  `uninstall.ps1` removes everything. Key and mouse remapping work without it.
+### Do I need Studio, scpad or both?
+
+| You want | Install |
+|---|---|
+| Key and mouse remaps, trackpad and gyro mouse, haptics, designs, Skin Maker | Studio only |
+| A virtual controller in games, Xbox (XInput) mode, game rumble | Studio, then **Install driver** on its Controller page |
+| To write your own controller app | [scpad](https://github.com/vanloads/scpad) on its own (it does nothing by itself) |
+
+**Install driver** (Windows, beta) is optional. The installer contains the scpad driver, built from a fixed scpad commit, but
+nothing is installed until you press the button. Know what it does first:
+
+- It asks for administrator rights once and shows each step in a window.
+- The driver is not signed by a company yet. So a certificate is made on your PC, used to sign the driver and then **added to
+  your PC's trusted root certificates**. Its private key is deleted and checked first; if that fails, nothing is trusted or installed.
+- It signs the files that came with the installer, so it does not prove who made them. Download Studio only from this repo's Releases.
+- **Remove driver** takes out the drivers, the certificate and the files. Uninstalling Studio does **not** remove the driver. If
+  Studio is already gone, run `C:\ProgramData\scpad\uninstall.ps1` as administrator.
+
+### Linux
+
+scpad is included on Linux too. There is no driver to install, because it uses the kernel's own `/dev/uhid`. What it needs is
+permission, which the packages set up:
 
 On Linux, the `.deb` / `.rpm` install the udev rules for the controller and the virtual controller
 (`70-steam-controller-studio.rules`, `70-scpad.rules`) and load `uhid` at boot
 (`/usr/lib/modules-load.d/scpad-uhid.conf`). With the AppImage, copy those three files from
-`scripts/linux/` by hand (rules into `/etc/udev/rules.d/`, the `.conf` into `/etc/modules-load.d/`).
+`scripts/linux/` by hand (rules into `/etc/udev/rules.d/`, the `.conf` into `/etc/modules-load.d/`), then restart. File dialogs need `zenity`
+or `kdialog`. SteamOS is untested.
+
+Know what the `uhid` rule allows: any program you run can then create virtual input devices, keyboards included.
 
 Windows 10/11 x64 is the main target. Linux builds are less tested, and there is no macOS build. Maintainers: see [RELEASING.md](RELEASING.md).
 
@@ -237,7 +266,9 @@ Games > In games.
 While the virtual controller is on, Studio owns the real controller: games and Steam started from
 then on are told to ignore it (`SDL_GAMECONTROLLER_IGNORE_DEVICES` / `SDL_HIDAPI_IGNORE_DEVICES`
 for the user), so each game sees one controller. Restart a game, or Steam, that was already open.
-On Linux this applies from the next login. Turning the virtual controller off, or quitting
+On Linux Studio can't do this: if a game shows two controllers, start it with
+`SDL_GAMECONTROLLER_IGNORE_DEVICES=0x28DE/0x1302,0x28DE/0x1303,0x28DE/0x1304,0x28DE/0x1305` and the same value for
+`SDL_HIDAPI_IGNORE_DEVICES`. On Windows, turning the virtual controller off, or quitting
 Studio, removes it again.
 
 ## Build

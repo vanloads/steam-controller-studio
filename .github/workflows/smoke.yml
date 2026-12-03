@@ -75,7 +75,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: vanloads/scpad
-          ref: ${{ inputs.with_driver && inputs.scpad_ref || 'ef5e17a43a96e0868f2d05506a8f317d6af85c93' }}
+          ref: ${{ inputs.with_driver && inputs.scpad_ref || '6dd66f00897718ddb787366ef9aec9484dba6458' }}
           path: .scpad
           persist-credentials: false
       - name: Put scpad next to this repo
@@ -96,9 +96,19 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
+      # The scpad driver package for the Install driver button (tauri.driver.conf.json), built from
+      # the scpad commit checked out above. Unsigned: install-beta.ps1 signs it on the user's PC.
+      - name: Build the scpad driver package
+        shell: pwsh
+        run: |
+          ../scpad/driver/windows/build.ps1 -WdkVersion 10.0.26100.6584
+          New-Item -ItemType Directory -Force target/scpad-driver | Out-Null
+          Copy-Item ../scpad/target/driver/package/* target/scpad-driver/
+          Get-ChildItem target/scpad-driver | Select-Object Name, Length
+
       - name: Build installers
         working-directory: app
-        run: npx tauri build
+        run: npx tauri build --config src-tauri/tauri.driver.conf.json
 
       - uses: actions/upload-artifact@v4
         with:

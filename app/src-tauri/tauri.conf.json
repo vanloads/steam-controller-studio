@@ -24,7 +24,7 @@
     "homepage": "https://github.com/vanloads/steam-controller-studio",
     "category": "Utility",
     "shortDescription": "Remapper and companion app for the 2026 Steam Controller",
-    "longDescription": "Unofficial open-source companion app for the 2026 Steam Controller: remapping to keys, mouse and a virtual Xbox pad, per-game profiles, trackpad and gyro mouse, haptics, LED colour, diagnostics, a live 3D controller and printable vinyl skins. Not affiliated with Valve.",
+    "longDescription": "Unofficial open-source companion app for the 2026 Steam Controller: remapping to keys, mouse and a virtual Xbox pad, per-game profiles, trackpad and gyro mouse, haptics, LED colour, diagnostics, a live 3D controller and an untested vinyl skin designer. Not affiliated with Valve.",
     "license": "GPL-3.0-only",
     "licenseFile": "../../LICENSE",
     "resources": { "../../LICENSE": "LICENSE.txt", "../ui/legal/THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md" },
@@ -34,6 +34,7 @@
       "timestampUrl": "http://timestamp.digicert.com",
       "nsis": {
         "installMode": "currentUser",
+        "installerHooks": "nsis-hooks.nsh",
         "installerIcon": "icons/icon.ico",
         "displayLanguageSelector": false
       }

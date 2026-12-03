@@ -383,6 +383,7 @@ export function cutSvg(kit, artDataUrl = null, { units = "mm" } = {}) {
   const [W, H] = kit.size_mm;
   const [s, unit] = SVG_UNITS[units] ?? SVG_UNITS.mm;
   const desc = `1:1 cut file, ${W.toFixed(3)} x ${H.toFixed(3)} mm` + (kit.clearance != null ? `, openings ${kit.clearance} mm clear of the controller's edges.` : ".")
+    + " Fit not tested on a physical controller."
     + (units === "mm" ? " 1 user unit = 1 mm." : ` 1 user unit = 1 px at ${units.slice(0, 2)} px per inch.`);
   const paths = kit.pieces.map((p) => `<path id="cut-${p.name}" d="${ringsPath(p.cut, H, s)}"/>`).join("\n");
   return `${svgHead(W, H, s, unit, "Steam Controller skin kit", desc)}
@@ -435,6 +436,7 @@ ${paths}
 <text x="${bx + 95}" y="${by - 4}">The bar must measure 50.0 mm, the square 25.4 mm.</text>
 <text x="${bx + 95}" y="${by}">Kit ${KW.toFixed(1)} x ${KH.toFixed(1)} mm${kit.clearance != null ? `, openings ${kit.clearance} mm clear` : ""}.</text>
 <text x="${bx + 95}" y="${by + 4}">Cut it out with a craft knife and lay it on the controller.</text>
+<text x="${bx + 95}" y="${by + 8}">UNTESTED FIT: check this paper before cutting vinyl.</text>
 </g>
 </svg>
 `;

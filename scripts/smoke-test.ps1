@@ -274,16 +274,45 @@ if ($setup) {
     if (-not $reg) { throw 'no HKCU uninstall entry (Settings > Apps would not list it)' }
     "DisplayName '$($reg.DisplayName)' version $($reg.DisplayVersion) publisher '$($reg.Publisher)'"
   }
+  # What the Install driver / Remove driver buttons run, from the installed folder.
+  Invoke-Check 'NSIS: the scpad driver package is in the install folder' {
+    $script:drv = Join-Path ${script:nsisDir} 'scpad-driver'
+    $miss = 'install-beta.ps1', 'uninstall.ps1', 'scpad.dll', 'scpad.inf', 'scpad.cat', 'scpadpad.dll', 'scpadpad.inf', 'scpadpad.cat' |
+      Where-Object { -not (Test-Path (Join-Path $script:drv $_)) }
+    if ($miss) { throw "missing: $($miss -join ', ')" }
+    'all 8 files'
+  }
+  if (-not $DriverDir) {
+    Invoke-Check 'NSIS: the bundled driver installs and its device starts' {
+      & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $script:drv 'install-beta.ps1') *> (Join-Path $OutDir 'bundled-driver-install.log')
+      if ($LASTEXITCODE) { throw "exit $LASTEXITCODE (see bundled-driver-install.log)" }
+      $d = @(Get-PnpDevice -FriendlyName '*scpad*' -PresentOnly -ErrorAction SilentlyContinue | Where-Object Status -eq 'OK')
+      if (-not $d) { throw 'no scpad device with status OK' }
+      $d[0].FriendlyName
+    }
+    Invoke-Check 'NSIS: the bundled driver is removed again, with its certificate' {
+      & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $script:drv 'uninstall.ps1') *> (Join-Path $OutDir 'bundled-driver-uninstall.log')
+      $left = @(Get-PnpDevice -ErrorAction SilentlyContinue | Where-Object FriendlyName -like '*scpad*') +
+              @(Get-ChildItem Cert:\LocalMachine\Root, Cert:\LocalMachine\TrustedPublisher | Where-Object Subject -like '*scpad*')
+      if ($left.Count -or (Test-Path "$env:ProgramData\scpad")) { throw "left behind: $($left -join '; ')" }
+      'nothing left'
+    }
+  }
   if ($nsisExe) { Test-Launch 'NSIS' $nsisExe.FullName $WaitSeconds }
   Invoke-Check 'NSIS: silent uninstall removes the app' {
     if (-not ${script:uninst}) { throw 'no uninstaller' }
+    # As if Studio had been killed with the virtual controller on: its SDL entries must go, others stay.
+    Set-ItemProperty HKCU:\Environment SDL_HIDAPI_IGNORE_DEVICES '0x045E/0x028E,0x28DE/0x1302,0x28DE/0x1303'
     # The NSIS uninstaller copies itself to %TEMP% and returns at once, so poll for the folder.
     Start-Process -FilePath ${script:uninst} -ArgumentList '/S' -Wait | Out-Null
     if (-not (Wait-Gone ${script:nsisDir} 90)) { throw "install folder still present: ${script:nsisDir} : $((Get-ChildItem ${script:nsisDir} -Force | Select-Object -Expand Name) -join ', ')" }
     if (Find-Uninstall $userHives) { throw 'uninstall registry entry still present' }
     $lnk = Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter '*.lnk' -ErrorAction SilentlyContinue | Where-Object { $_.Name -like "*$ProductName*" }
     if ($lnk) { throw "shortcut still present: $($lnk.FullName)" }
-    'folder, registry entry and shortcut removed'
+    $sdl = (Get-ItemProperty HKCU:\Environment).SDL_HIDAPI_IGNORE_DEVICES
+    Remove-ItemProperty HKCU:\Environment SDL_HIDAPI_IGNORE_DEVICES -ErrorAction SilentlyContinue
+    if ($sdl -ne '0x045E/0x028E') { throw "SDL variable not cleaned up: '$sdl'" }
+    'folder, registry entry, shortcut and SDL entries removed'
   }
   Save-AppFolders 'after-nsis-uninstall'
 }

@@ -9,6 +9,13 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use tauri::{AppHandle, Manager};
 
+/// Copies a file that couldn't be read to `<name>.bad` next to it, so the next save doesn't lose it.
+pub fn keep_bad(path: &Path) {
+    let mut name = path.file_name().unwrap_or_default().to_os_string();
+    name.push(".bad");
+    let _ = std::fs::copy(path, path.with_file_name(name));
+}
+
 struct Inner<T> {
     path: PathBuf,
     value: T,
@@ -32,7 +39,12 @@ impl<T: Serialize + DeserializeOwned + Default + Clone> JsonStore<T> {
 
     /// Reads a file of this type without keeping it open (defaults when missing or broken).
     pub fn read(path: &Path) -> T {
-        std::fs::read_to_string(path).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
+        let Ok(bytes) = std::fs::read(path) else { return T::default() };
+        serde_json::from_slice(&bytes).unwrap_or_else(|e| {
+            eprintln!("settings: {} is damaged, using defaults: {e}", path.display());
+            keep_bad(path);
+            T::default()
+        })
     }
 
     pub fn get(&self) -> T {
@@ -49,10 +61,10 @@ impl<T: Serialize + DeserializeOwned + Default + Clone> JsonStore<T> {
     pub fn update<R>(&self, f: impl FnOnce(&mut T) -> R) -> R {
         let mut g = self.inner.lock().unwrap();
         let r = f(&mut g.value);
-        if let Some(dir) = g.path.parent() {
-            let _ = std::fs::create_dir_all(dir);
+        let saved = serde_json::to_string_pretty(&g.value).map_err(Into::into).and_then(|t| crate::features::backup::write_atomic(&g.path, &t));
+        if let Err(e) = saved {
+            eprintln!("settings: couldn't save: {e:#}");
         }
-        let _ = std::fs::write(&g.path, serde_json::to_string_pretty(&g.value).unwrap_or_default());
         r
     }
 

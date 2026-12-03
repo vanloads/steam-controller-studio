@@ -35,7 +35,7 @@ window.Studio = (() => {
       { id: "games-view", icon: "sports_esports", label: "Games" },
       { id: "profiles-view", icon: "switch_account", label: "Profiles",
         sub: [["profiles-view", "Profiles"], ["import-view", "Import from Steam"]] },
-      { id: "skinmaker-view", icon: "format_paint", label: "Skins", title: "Skin Maker" },
+      { id: "skinmaker-view", icon: "format_paint", label: "Skins", badge: "Untested", title: "Skin Maker" },
     ]],
     ["System", [
       { id: "settings-view", icon: "settings", label: "Settings",

@@ -160,6 +160,9 @@ pub fn parse(text: &str) -> Result<Bundle> {
         if size > MAX_FILE_BYTES {
             bail!("{rel} in this backup is too large");
         }
+        if rel.rsplit('/').next() == Some("bindings.json") {
+            super::actions::ActionSet::parse(&value.to_string()).with_context(|| format!("{rel} in this backup is damaged"))?;
+        }
     }
     Ok(b)
 }
@@ -273,7 +276,10 @@ fn make_backup(app: &AppHandle, prefix: &str) -> Result<PathBuf> {
 #[tauri::command]
 pub async fn backup_settings(app: AppHandle) -> Result<String, String> {
     let path = make_backup(&app, "Studio backup").map_err(|e| format!("{e:#}"))?;
+    #[cfg(windows)]
     let _ = std::process::Command::new("explorer").arg(format!("/select,{}", path.display())).spawn();
+    #[cfg(not(windows))]
+    let _ = std::process::Command::new("xdg-open").arg(path.parent().unwrap_or(&path)).spawn();
     Ok(path.display().to_string())
 }
 

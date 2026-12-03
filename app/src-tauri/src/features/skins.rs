@@ -72,7 +72,8 @@ fn safe_name(s: &str) -> String {
 }
 
 fn export(app: &AppHandle, folder: &str, files: &[ExportFile]) -> Result<String> {
-    let base = app.path().document_dir().context("no Documents folder")?.join("Steam Controller Studio").join("Skin exports");
+    let docs = app.path().document_dir().or_else(|_| app.path().home_dir().map(|h| h.join("Documents")));
+    let base = docs.context("no Documents folder")?.join("Steam Controller Studio").join("Skin exports");
     let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
     let dir = base.join(format!("{} {stamp}", safe_name(folder)));
     std::fs::create_dir_all(&dir).with_context(|| format!("couldn't create {}", dir.display()))?;
@@ -84,7 +85,7 @@ fn export(app: &AppHandle, folder: &str, files: &[ExportFile]) -> Result<String>
         };
         std::fs::write(dir.join(safe_name(&f.name)), bytes).with_context(|| format!("couldn't write {}", f.name))?;
     }
-    let _ = std::process::Command::new("explorer").arg(&dir).spawn();
+    let _ = std::process::Command::new(if cfg!(windows) { "explorer" } else { "xdg-open" }).arg(&dir).spawn();
     Ok(dir.display().to_string())
 }
 
