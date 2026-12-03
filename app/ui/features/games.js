@@ -240,7 +240,8 @@
     };
     box.innerHTML = `
       <label class="switch"><input type="checkbox" data-ov="pad" ${o.virtual_pad !== false ? "checked" : ""}><span>Virtual controller on</span></label>
-      <label class="switch"><input type="checkbox" data-ov="xinput" ${o.xinput ? "checked" : ""}><span>Show it as an Xbox controller (for games that don't see it, e.g. with Steam Input off)</span></label>
+      <label class="switch"><input type="checkbox" data-ov="xinput" ${o.xinput ? "checked" : ""}><span>Show it as an Xbox controller instead</span></label>
+      <p class="hint">Only for games that read Xbox controllers alone, such as Rocket League with Steam Input off. Leave it off for Unity games and most others: they don't see the Xbox one. Turning Game mode on swaps the controller, so a game that is already running sees a second one. If it acts up, restart the game with Game mode on.</p>
       <p class="hint">Don't use these in games whose rules or anti-cheat forbid virtual controllers.</p>
       <div class="gm-ov-pads">${pad("left")}${pad("right")}</div>`;
     box.onchange = (e) => {
