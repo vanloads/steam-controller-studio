@@ -60,6 +60,30 @@ pub fn icon_rgba(exe: &str, size: u32) -> Option<(u32, u32, Vec<u8>)> {
     }
 }
 
+/// The file version's first two numbers (e.g. Unity's `UnityPlayer.dll`: 6000.3), or None.
+pub fn file_version(path: &str) -> Option<(u32, u32)> {
+    use windows::Win32::Storage::FileSystem::VS_FIXEDFILEINFO;
+    unsafe {
+        let path = HSTRING::from(path);
+        let size = GetFileVersionInfoSizeW(&path, None);
+        if size == 0 {
+            return None;
+        }
+        let mut data = vec![0u8; size as usize];
+        GetFileVersionInfoW(&path, None, size, data.as_mut_ptr() as *mut _).ok()?;
+        let mut ptr: *mut core::ffi::c_void = std::ptr::null_mut();
+        let mut len = 0u32;
+        if !VerQueryValueW(data.as_ptr() as *const _, &HSTRING::from("\\"), &mut ptr, &mut len).as_bool()
+            || ptr.is_null()
+            || (len as usize) < std::mem::size_of::<VS_FIXEDFILEINFO>()
+        {
+            return None;
+        }
+        let info = std::ptr::read_unaligned(ptr as *const VS_FIXEDFILEINFO);
+        Some((info.dwFileVersionMS >> 16, info.dwFileVersionMS & 0xFFFF))
+    }
+}
+
 /// ProductName, else FileDescription, from the exe's version info.
 pub fn product_name(exe: &str) -> Option<String> {
     unsafe {

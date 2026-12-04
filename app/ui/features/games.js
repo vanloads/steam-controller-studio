@@ -263,7 +263,7 @@
     box.innerHTML = `
       <label class="switch"><input type="checkbox" data-ov="pad" ${o.virtual_pad !== false ? "checked" : ""}><span>Virtual controller on</span></label>
       <label class="switch"><input type="checkbox" data-ov="xinput" ${o.xinput ? "checked" : ""}><span>Show it as an Xbox controller instead</span></label>
-      <p class="hint">Only for games that read Xbox controllers alone, such as Rocket League with Steam Input off. Leave it off for Unity games and most others: they don't see the Xbox one. Turning Game mode on swaps the controller, so a game that is already running sees a second one. If it acts up, restart the game with Game mode on.</p>
+      <p class="hint">Only for games that read Xbox controllers alone, such as Rocket League with Steam Input off. Leave it off for most others: they don't see the Xbox one. Unity games are set for you, whatever this says: Unity 2022.3 and newer (most new Unity games) get the Steam controller, older Unity games the Xbox one. A game's own preset keeps its own choice. Turning Game mode on swaps the controller, so a game that is already running sees a second one. If it acts up, restart the game with Game mode on.</p>
       <p class="hint">Don't use these in games whose rules or anti-cheat forbid virtual controllers.</p>
       <div class="gm-ov-pads">${pad("left")}${pad("right")}</div>`;
     const showOut = (el) => {

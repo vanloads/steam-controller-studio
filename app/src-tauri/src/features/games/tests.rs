@@ -205,7 +205,7 @@ fn a_game_uses_profile_plus_changes_unless_it_picked_a_preset() {
     let d = crate::store::test_dir("games-use");
     let g = games_at(&d);
     let mut game = Game { id: "g1".into(), name: "Toy Shire".into(), exe: r"D:\Games\Toy Shire\Toy Shire.exe".into(), ..Default::default() };
-    let Use::Overlay(o) = g.resolve(Some(&game), game.active_preset.as_deref(), "") else { panic!("overlay expected") };
+    let Use::Overlay(o) = g.resolve(Some(&game), game.active_preset.as_deref(), "", None) else { panic!("overlay expected") };
     assert_eq!((o.preset_id, o.preset_name.as_str(), o.overrides), (None, PROFILE_PLUS, GameOverrides::default()));
     // Its own overlay preset: its own game changes, still on top of the profile.
     let mine = GameOverrides { virtual_pad: Some(false), ..Default::default() };
@@ -214,14 +214,14 @@ fn a_game_uses_profile_plus_changes_unless_it_picked_a_preset() {
     game.presets.push(PresetMeta { id: "p2".into(), name: "No pad".into(), color: None, kind: PresetKind::Overlay });
     game.presets.push(PresetMeta { id: "p1".into(), name: "Old full".into(), color: None, kind: PresetKind::Full });
     game.active_preset = Some("p2".into());
-    let Use::Overlay(o) = g.resolve(Some(&game), game.active_preset.as_deref(), "") else { panic!() };
+    let Use::Overlay(o) = g.resolve(Some(&game), game.active_preset.as_deref(), "", None) else { panic!() };
     assert_eq!((o.preset_name.as_str(), o.overrides.virtual_pad), ("No pad", Some(false)));
     // An old full preset replaces the profile.
-    let Use::Folder(c) = g.resolve(Some(&game), Some("p1"), "") else { panic!("folder expected") };
+    let Use::Folder(c) = g.resolve(Some(&game), Some("p1"), "", None) else { panic!("folder expected") };
     assert_eq!(c.dir, d.join("g1").join("presets").join("p1"));
     // A deleted preset, or a game not in the list: profile + game changes.
-    assert!(matches!(g.resolve(Some(&game), Some("gone"), ""), Use::Overlay(Overlay { preset_id: None, .. })));
-    let Use::Overlay(o) = g.resolve(None, None, "Toy Shire") else { panic!() };
+    assert!(matches!(g.resolve(Some(&game), Some("gone"), "", None), Use::Overlay(Overlay { preset_id: None, .. })));
+    let Use::Overlay(o) = g.resolve(None, None, "Toy Shire", None) else { panic!() };
     assert_eq!(o.game_name, "Toy Shire");
     let _ = std::fs::remove_dir_all(&d);
 }
@@ -337,4 +337,24 @@ fn games_saved_before_the_steam_input_choice_load_unasked() {
     assert_eq!(g.steam_input, SteamInputChoice::Steam);
     let s: crate::settings::Settings = serde_json::from_str(r#"{ "pc_output": false }"#).unwrap();
     assert!(!s.steam_input_prompt_dismissed);
+}
+
+#[test]
+fn games_unity_version_picks_the_controller() {
+    use super::engine::{PadApi, detect, unity_api};
+    // From Unity's own log lines on real games (see engine.rs).
+    assert_eq!(unity_api(6000, 3), PadApi::Wgi); // MeowFactory, Aksun
+    assert_eq!(unity_api(2023, 2), PadApi::Wgi);
+    assert_eq!(unity_api(2022, 3), PadApi::Wgi); // Lethal Company, Repo
+    assert_eq!(unity_api(2021, 3), PadApi::XInput); // Card Shop Simulator
+    assert_eq!(unity_api(2020, 3), PadApi::XInput); // PlateUp, PowerWash Simulator
+    assert_eq!(unity_api(2022, 1), PadApi::XInput, "not measured: treated like 2021");
+    // Not Unity, or no exe: nothing is decided, the user's setting stays.
+    let d = crate::store::test_dir("gm-engine");
+    std::fs::create_dir_all(&d).unwrap();
+    let exe = d.join("Game.exe");
+    std::fs::write(&exe, b"").unwrap();
+    assert_eq!(detect(&exe.to_string_lossy()), None);
+    assert_eq!(detect(""), None);
+    let _ = std::fs::remove_dir_all(&d);
 }
