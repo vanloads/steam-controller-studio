@@ -243,6 +243,7 @@
           ? `${range("camera_speed", "Speed", 0.1, 5, 0.1, "x")}
              ${range("camera_glide", "Keeps turning after you lift", 0, 1, 0.05, "pct")}
              ${range("camera_min", "Smallest tilt while moving", 0, 0.5, 0.01, "pct")}
+             ${range("edge_spin", "Keep turning while your thumb rests on the edge (0 = off)", 0, 1, 0.05, "pct")}
              ${LIFT}`
           : `${range("stick_inner", "Middle area that does nothing", 0, 0.5, 0.01, "pct")}
              ${range("stick_outer", "Fully pushed from", 0.4, 1, 0.01, "pct")}`;

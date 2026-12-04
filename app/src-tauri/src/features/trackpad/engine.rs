@@ -117,12 +117,18 @@ pub struct Engine {
     held: std::collections::VecDeque<(f32, f32, f32)>,
     passed_vel: (f32, f32),
     passing: bool,
+    /// Camera edge spin: direction (unit, +y up) the stick keeps while the thumb rests on the rim.
+    edge_dir: Option<(f32, f32)>,
 }
 
 /// Camera style: finger speed (raw units/s) that gives full deflection at camera speed 1.
 pub const CAMERA_FULL: f32 = 40000.0;
 /// Camera style: outputs smaller than this (before the minimum is added) count as still.
 const CAMERA_STILL: f32 = 0.01;
+/// Camera edge spin: the rim starts this far from the centre (fraction of the radius).
+pub const EDGE_RING: f32 = 0.7;
+/// Camera edge spin: swipes faster than this (deflection before the minimum) set the direction.
+const EDGE_AIM: f32 = 0.08;
 
 /// Absolute joystick: normalised thumb position (+y up) to a stick deflection with a centre
 /// dead zone and an outer ring where it saturates. Direction is kept.
@@ -379,11 +385,32 @@ impl Engine {
                     let k = (-dt / tau).exp();
                     self.cam_vel = (self.cam_vel.0 * k, self.cam_vel.1 * k);
                 }
-                camera_stick(self.cam_vel.0, self.cam_vel.1, s.camera_speed, s.camera_min)
+                let swipe = camera_stick(self.cam_vel.0, self.cam_vel.1, s.camera_speed, s.camera_min);
+                self.edge_spin(s, inp, settled, swipe)
             }
         };
         let slots = if inp.click && !s.stick_press.trim().is_empty() { CLICK_SLOT } else { 0 };
         Step { stick: Some(stick), slots, travel, edge, ..Default::default() }
+    }
+
+    /// Camera edge spin: while the thumb rests on the rim after a swipe, the stick keeps
+    /// turning the way the swipe went (at least `edge_spin` tilt) until it lifts or leaves the
+    /// rim. Sliding along the rim steers it.
+    fn edge_spin(&mut self, s: &PadSettings, inp: Input, settled: bool, swipe: (f32, f32)) -> (f32, f32) {
+        let on_rim = settled && s.edge_spin > 0.0 && norm(inp.x).hypot(norm(inp.y)) >= EDGE_RING;
+        if !on_rim {
+            self.edge_dir = None;
+            return swipe;
+        }
+        let raw = self.cam_vel.0.hypot(self.cam_vel.1) * s.camera_speed / CAMERA_FULL;
+        let m = swipe.0.hypot(swipe.1);
+        if raw > EDGE_AIM && m > 0.0 {
+            self.edge_dir = Some((swipe.0 / m, swipe.1 / m));
+        }
+        match self.edge_dir {
+            Some((dx, dy)) if m < s.edge_spin => (dx * s.edge_spin, dy * s.edge_spin),
+            _ => swipe,
+        }
     }
 
     fn scroll(&mut self, s: &PadSettings, inp: Input) -> i32 {

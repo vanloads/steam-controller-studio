@@ -348,9 +348,10 @@ mod tests {
     const DT: f32 = 0.004;
     const LIFTED: Input = Input { touch: false, click: false, pressure: 0.0, x: 0.0, y: 0.0 };
 
-    /// The lift-off guard is off here so other tests see each move at once; it has its own tests.
+    /// The lift-off guard and edge spin are off here so other tests see each move at once; they
+    /// have their own tests.
     fn pad(mode: Mode) -> PadSettings {
-        PadSettings { mode, lift_guard: false, ..Default::default() }
+        PadSettings { mode, lift_guard: false, edge_spin: 0.0, ..Default::default() }
     }
     fn at(x: f32, y: f32) -> Input {
         Input { touch: true, click: false, pressure: 500.0, x, y }
@@ -777,6 +778,52 @@ mod tests {
         // Faster swipe = more deflection, capped at full.
         assert!(camera_stick(30000.0, 0.0, 1.0, 0.15).0 > camera_stick(10000.0, 0.0, 1.0, 0.15).0);
         assert_eq!(camera_stick(400000.0, 0.0, 1.0, 0.15), (1.0, 0.0));
+    }
+
+    #[test]
+    fn trackpad_camera_keeps_turning_while_the_thumb_rests_on_the_rim() {
+        let s = PadSettings { edge_spin: 0.5, ..stick_pad(StickStyle::Camera) };
+        let mut e = Engine::default();
+        let stick = |e: &mut Engine, x: f32, y: f32| e.step(&s, at(x * FULL, y * FULL), DT).stick.unwrap();
+        // Swipe right onto the rim, then rest there: keeps turning right at the edge-spin tilt.
+        for i in 0..30 {
+            stick(&mut e, 0.1 + i as f32 * 0.025, 0.0);
+        }
+        let mut held = (0.0, 0.0);
+        for _ in 0..200 {
+            held = stick(&mut e, 0.85, 0.0);
+        }
+        assert!((held.0 - 0.5).abs() < 1e-3 && held.1.abs() < 1e-3, "{held:?}");
+        // Slide up along the rim: the turn follows the slide.
+        for i in 0..20 {
+            stick(&mut e, 0.85, i as f32 * 0.02);
+        }
+        for _ in 0..100 {
+            held = stick(&mut e, 0.85, 0.38);
+        }
+        assert!(held.1 > 0.45 && held.0.abs() < 0.1, "steers up: {held:?}");
+        // Back inside the rim: stops like before.
+        for _ in 0..100 {
+            held = stick(&mut e, 0.3, 0.0);
+        }
+        assert_eq!(held, (0.0, 0.0));
+        // Lifting stops it.
+        e.step(&s, LIFTED, DT);
+        // A thumb put down on the rim without a swipe does nothing.
+        for _ in 0..100 {
+            held = stick(&mut e, -0.9, 0.0);
+        }
+        assert_eq!(held, (0.0, 0.0));
+        // Off (0): resting on the rim stops as before.
+        let off = PadSettings { edge_spin: 0.0, ..s.clone() };
+        let mut e = Engine::default();
+        for i in 0..30 {
+            e.step(&off, at((0.1 + i as f32 * 0.025) * FULL, 0.0), DT);
+        }
+        for _ in 0..200 {
+            held = e.step(&off, at(0.85 * FULL, 0.0), DT).stick.unwrap();
+        }
+        assert_eq!(held, (0.0, 0.0));
     }
 
     #[test]

@@ -113,6 +113,8 @@ pub struct PadSettings {
     pub camera_glide: f32 = 0.3,
     /// Camera: smallest deflection a moving thumb gives (0..=0.5), to get past games' own dead zone.
     pub camera_min: f32 = 0.15,
+    /// Camera: tilt kept while the thumb rests on the pad's rim after a swipe (0 = off, ..=1).
+    pub edge_spin: f32 = 0.5,
     /// What pressing the pad does in Joystick mode: "auto" = the stick's click (L3 / R3), a
     /// controller button id ("A", "L3", ...), a `Key:` / `Mouse:` id, or "" for nothing.
     pub stick_press: String = STICK_PRESS_AUTO.into(),
@@ -136,6 +138,7 @@ impl PadSettings {
         self.camera_speed = fix(self.camera_speed, 0.1, 5.0, 1.0);
         self.camera_glide = fix(self.camera_glide, 0.0, 1.0, 0.3);
         self.camera_min = fix(self.camera_min, 0.0, 0.5, 0.15);
+        self.edge_spin = fix(self.edge_spin, 0.0, 1.0, 0.5);
         let sp = self.stick_press.trim();
         if !(sp.is_empty() || sp == STICK_PRESS_AUTO || Target::parse(sp).is_some() || crate::features::pad::pad_bits(sp).is_some()) {
             self.stick_press = STICK_PRESS_AUTO.into();
@@ -246,6 +249,7 @@ pub struct PadOverride {
     pub camera_speed: Option<f32>,
     pub camera_glide: Option<f32>,
     pub camera_min: Option<f32>,
+    pub edge_spin: Option<f32>,
     /// The rest of the Trackpads page's settings for this pad; None = the profile pad's own value.
     pub sensitivity: Option<f32>,
     pub acceleration: Option<f32>,
@@ -274,6 +278,7 @@ pub fn apply_override(pad: &PadSettings, o: &PadOverride) -> PadSettings {
         set(&mut p.camera_speed, o.camera_speed);
         set(&mut p.camera_glide, o.camera_glide);
         set(&mut p.camera_min, o.camera_min);
+        set(&mut p.edge_spin, o.edge_spin);
     } else if press.is_empty() || Target::parse(&press).is_some() {
         p.press = Some(press);
     }
