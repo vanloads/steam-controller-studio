@@ -175,6 +175,8 @@ fn main() {
             system::set_system_settings,
             system::set_autostart,
             system::restart_studio,
+            features::ingame::ingame_back,
+            features::ingame::ingame_status,
             backup::backup_settings,
             backup::inspect_backup,
             backup::restore_settings_backup,

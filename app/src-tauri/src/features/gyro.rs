@@ -486,7 +486,10 @@ pub fn on_frame(app: &AppHandle, f: &Frame) {
     if (dx, dy) != (0, 0) {
         let paused = app
             .try_state::<crate::reader::PcOutput>()
-            .is_some_and(|p| p.paused.load(std::sync::atomic::Ordering::Relaxed) || p.game_off.load(std::sync::atomic::Ordering::Relaxed));
+            .is_some_and(|p| {
+                use std::sync::atomic::Ordering::Relaxed;
+                p.paused.load(Relaxed) || p.game_off.load(Relaxed) || p.studio_front.load(Relaxed)
+            });
         if !paused {
             vpad::kbm::mouse_move(dx, dy);
         }

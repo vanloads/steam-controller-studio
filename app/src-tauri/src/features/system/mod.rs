@@ -58,6 +58,9 @@ pub struct SystemSettings {
     pub close_to_tray: bool = true,
     /// Low-battery and connection toasts.
     pub notices: bool = true,
+    /// Steam + this button (`ingame::COMBO_BUTTONS`) brings the Studio to the front to remap the
+    /// game in Game mode; None = off.
+    pub in_game_button: Option<String> = Some(super::ingame::DEFAULT_COMBO.into()),
 }
 }
 
@@ -143,6 +146,7 @@ pub fn setup(app: &AppHandle) -> anyhow::Result<()> {
     app.manage(Shutdown::default());
     let store = JsonStore::<SystemSettings>::open(app, "system")?;
     let settings = store.get();
+    super::ingame::set_combo(app, settings.in_game_button.as_deref());
     app.manage(System { store, live: Mutex::new(Live::default()), tray: Mutex::new(None) });
     *SHOW.lock().unwrap() = Some(app.clone());
 
@@ -166,6 +170,10 @@ pub fn setup(app: &AppHandle) -> anyhow::Result<()> {
         let handle = app.clone();
         let win = w.clone();
         w.on_window_event(move |e| {
+            // Gone from the front while it had a game's controller: hand it back.
+            if let WindowEvent::Focused(false) = e {
+                super::ingame::focus_lost(&handle);
+            }
             if let WindowEvent::CloseRequested { api, .. } = e {
                 let sys = handle.state::<System>();
                 let to_tray = sys.store.with(|s| s.close_to_tray) && sys.tray.lock().unwrap().is_some();
@@ -211,7 +219,18 @@ fn main_hidden(app: &AppHandle) {
     crate::reader::set_main_visible(false);
     // Nobody can finish a remap or macro edit in a hidden window: never leave output paused.
     app.state::<PcOutput>().resume();
+    // Nor remap a game from it: the game gets its controller back.
+    super::ingame::focus_lost(app);
     super::pose::set_pose_tracking(app.clone(), false);
+}
+
+/// Hides the main window to the tray (as closing it does).
+pub fn hide_main(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window(MAIN) {
+        let _ = w.hide();
+        let _ = AsRef::<tauri::Webview>::as_ref(&w).hide();
+    }
+    main_hidden(app);
 }
 
 /// Shows (and focuses) the main window and its page.
@@ -304,7 +323,9 @@ pub fn get_system_settings(app: AppHandle) -> SystemView {
 }
 
 #[tauri::command]
-pub fn set_system_settings(app: AppHandle, settings: SystemSettings) -> SystemView {
+pub fn set_system_settings(app: AppHandle, mut settings: SystemSettings) -> SystemView {
+    settings.in_game_button = settings.in_game_button.filter(|b| super::ingame::COMBO_BUTTONS.contains(&b.as_str()));
+    super::ingame::set_combo(&app, settings.in_game_button.as_deref());
     app.state::<System>().store.update(|s| *s = settings);
     view(&app)
 }

@@ -20,6 +20,7 @@ pub mod driver;
 pub mod games;
 pub mod gyro;
 pub mod haptics;
+pub mod ingame;
 pub mod jingles;
 pub mod launches;
 pub mod lighting;
@@ -84,6 +85,7 @@ pub fn setup_all(app: &AppHandle) -> anyhow::Result<()> {
     snippets::setup(app)?; // saved haptic-audio snippets (Sound:<id> binding outputs)
     shortcuts::setup(app)?; // favourite websites for the shortcut pickers
     overlay::setup(app)?;
+    ingame::setup(app); // before system: it sets the combo from the system settings
     system::setup(app)?; // last: shows the window, builds the tray (lists profiles)
     Ok(())
 }
@@ -98,13 +100,18 @@ pub fn on_connect(app: &AppHandle, dev: &HidDevice) {
 
 /// Called on the reader thread for every controller-state report. Keep it fast (no blocking).
 /// Returns the state the action engine and the virtual pad use: the report, minus what the open
-/// radial menu holds (its button and pointer; see `overlay::on_frame`).
+/// radial menu holds (its button and pointer; see `overlay::on_frame`), and neutral while the
+/// Studio is in front of a game for remapping (`ingame::on_frame`).
 pub fn on_frame(app: &AppHandle, f: &Frame) -> State {
     profiles::on_frame(app, f);
     autoprofile::on_frame(app, f); // Steam + View: Game / Desktop mode
     diagnostics::on_frame(app, f);
     tuning::on_frame(app, f);
-    // The radial menu sees the raw report; everything after it sees the masked one.
+    // Steam + Y: remap from inside a game. While the Studio has the controller, everything after
+    // this sees it neutral.
+    let (now, prev) = ingame::on_frame(app, f);
+    let f = &Frame { state: &now, prev: &prev, dev: f.dev, transport: f.transport, dt: f.dt };
+    // The radial menu sees that report; everything after it sees what it leaves.
     let (now, prev) = overlay::on_frame(app, f);
     let g = Frame { state: &now, prev: &prev, dev: f.dev, transport: f.transport, dt: f.dt };
     gyro::on_frame(app, &g);

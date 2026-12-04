@@ -33,9 +33,12 @@ crate::store::with_defaults! {
 /// mouse and clicks keep working. Both are lifted when the main window goes to the tray.
 /// `game_off`: the game in front is one the user left to Steam Input (`games::steam_handles`),
 /// so nothing goes out while it is on, whatever the user's switch says.
+/// `studio_front`: the Studio was brought in front of a game to remap it (`features::ingame`)
+/// and has the controller: nothing goes out until it hands it back.
 pub struct PcOutput {
     pub enabled: AtomicBool = AtomicBool::new(true),
     pub game_off: AtomicBool = AtomicBool::new(false),
+    pub studio_front: AtomicBool = AtomicBool::new(false),
     pub paused: AtomicBool = AtomicBool::new(false),
     pub keys_paused: AtomicBool = AtomicBool::new(false),
 }
@@ -44,7 +47,10 @@ pub struct PcOutput {
 impl PcOutput {
     /// Mouse output (and, unless `keys_paused`, keys) may be sent.
     pub fn active(&self) -> bool {
-        self.enabled.load(Ordering::Relaxed) && !self.game_off.load(Ordering::Relaxed) && !self.paused.load(Ordering::Relaxed)
+        self.enabled.load(Ordering::Relaxed)
+            && !self.game_off.load(Ordering::Relaxed)
+            && !self.paused.load(Ordering::Relaxed)
+            && !self.studio_front.load(Ordering::Relaxed)
     }
 
     /// Keyboard keys and OS shortcuts may be sent.

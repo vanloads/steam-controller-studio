@@ -123,6 +123,8 @@ commands.allow = [
   "set_system_settings",
   "set_autostart",
   "restart_studio",
+  "ingame_back",
+  "ingame_status",
   "backup_settings",
   "inspect_backup",
   "restore_settings_backup",
