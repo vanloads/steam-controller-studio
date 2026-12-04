@@ -124,6 +124,7 @@ mod precise_timer_tests {
             GetCurrentProcess, GetProcessInformation, PROCESS_POWER_THROTTLING_CURRENT_VERSION,
             PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION, PROCESS_POWER_THROTTLING_STATE, ProcessPowerThrottling,
         };
+        let _one = HOLDERS_TEST.lock().unwrap_or_else(|e| e.into_inner());
         let _held = PreciseTimers::hold();
         let mut st = PROCESS_POWER_THROTTLING_STATE { Version: PROCESS_POWER_THROTTLING_CURRENT_VERSION, ..Default::default() };
         unsafe {
@@ -155,8 +156,13 @@ mod precise_timer_tests {
         assert_eq!(calls, vec![true, false, true], "a later connect begins again");
     }
 
+    /// Tests that hold the process-wide timer count run one at a time (they run in parallel
+    /// otherwise, and one test's holder would show up in the other's count).
+    static HOLDERS_TEST: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
     #[test]
     fn guards_count_holders_and_release_on_drop() {
+        let _one = HOLDERS_TEST.lock().unwrap_or_else(|e| e.into_inner());
         let before = PreciseTimers::holders();
         let a = PreciseTimers::hold();
         let b = PreciseTimers::hold();
