@@ -6,6 +6,11 @@
 //! plain presses on the base layer, and is rewritten as version 2 on the next edit. Every
 //! edit is checked, saved at once and bumps the store's generation, which is how the reader
 //! thread knows to hand the engine a new copy. Also owns the key / mouse output switches.
+//!
+//! While a game is on with its own button remaps (`games::GameOverrides::bindings`), the store
+//! also holds them as the *game layer* ([`BindingStore::set_game_layer`]). The engine runs
+//! [`BindingStore::effective`] (the file's bindings with the game's on top); the file, the
+//! Controller page and every edit here keep working on the profile's own bindings only.
 
 use super::actions::{self, ActionSet, Activator, ButtonBinding, Chord};
 use crate::reader::PcOutput;
@@ -163,6 +168,8 @@ static GENERATION: AtomicU64 = AtomicU64::new(1);
 pub struct BindingStore {
     path: PathBuf,
     set: ActionSet,
+    /// The game's own remaps laid on `set` while it is on (never saved here).
+    game: Vec<ButtonBinding>,
     generation: u64,
 }
 
@@ -184,11 +191,11 @@ impl BindingStore {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => ActionSet::default(),
             Err(e) => return Err(e).with_context(|| format!("reading {}", path.display())),
         };
-        Ok(Self { path, set, generation: GENERATION.fetch_add(1, Ordering::Relaxed) })
+        Ok(Self { path, set, game: Vec::new(), generation: GENERATION.fetch_add(1, Ordering::Relaxed) })
     }
 
-    /// Points the store at another bindings file (used by profiles) and loads it. On error
-    /// (unreadable file) nothing changes.
+    /// Points the store at another bindings file (used by profiles) and loads it. The game layer
+    /// goes too. On error (unreadable file) nothing changes.
     pub fn switch_to(&mut self, path: PathBuf) -> Result<()> {
         *self = Self::load(path)?;
         Ok(())
@@ -209,8 +216,29 @@ impl BindingStore {
         self.generation
     }
 
+    /// The bindings in the file (the profile's own, or a full game preset's).
     pub fn actions(&self) -> &ActionSet {
         &self.set
+    }
+
+    /// Lays a game's own button remaps on top (empty = none). Bumps the generation only when
+    /// they change, so the engine reloads exactly then.
+    pub fn set_game_layer(&mut self, game: Vec<ButtonBinding>) {
+        if self.game != game {
+            self.game = game;
+            self.generation = GENERATION.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+
+    /// The game's own remaps on top now (empty = none).
+    #[cfg(test)]
+    pub fn game_layer(&self) -> &[ButtonBinding] {
+        &self.game
+    }
+
+    /// What the engine runs: the file's bindings with the game layer on top.
+    pub fn effective(&self) -> ActionSet {
+        if self.game.is_empty() { self.set.clone() } else { self.set.layered(&self.game) }
     }
 
     /// The simple remaps (base layer, one plain press, one output) as (from, to) pairs.
@@ -386,6 +414,32 @@ mod tests {
         assert!(s.set_button(bad).is_err());
         s.remove_button("R4", 0).unwrap();
         assert_eq!(s.len(), 1);
+    }
+
+    #[test]
+    fn the_game_layer_changes_what_runs_but_not_the_file() {
+        let path = temp("game-layer");
+        let mut s = BindingStore::load(path.clone()).unwrap();
+        s.set("A", "Key:Space").unwrap();
+        let g = s.generation();
+        let layer = vec![ButtonBinding { from: "A".into(), layer: 0, activators: vec![Activator::press(vec!["Key:KeyF".into()])] }];
+        s.set_game_layer(layer.clone());
+        assert_ne!(s.generation(), g, "the engine reloads");
+        let g = s.generation();
+        s.set_game_layer(layer.clone());
+        assert_eq!(s.generation(), g, "the same layer again: no reload");
+        assert_eq!(s.effective().binding("A", 0).unwrap().activators[0].outputs, vec!["Key:KeyF".to_string()]);
+        assert_eq!(s.all(), [("A", "Key:Space")], "edits and the page see the profile's own");
+        // Edits to the profile keep the layer on top; the file never gets it.
+        s.set("B", "X").unwrap();
+        assert_eq!(s.effective().binding("A", 0).unwrap().activators[0].outputs, vec!["Key:KeyF".to_string()]);
+        assert!(!std::fs::read_to_string(&path).unwrap().contains("KeyF"));
+        s.set_game_layer(Vec::new());
+        assert_eq!(&s.effective(), s.actions());
+        // Switching files drops it.
+        s.set_game_layer(layer);
+        s.switch_to(path.clone()).unwrap();
+        assert!(s.game_layer().is_empty());
     }
 
     #[test]

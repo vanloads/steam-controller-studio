@@ -20,7 +20,8 @@
 //! **Games.** While a game is in front the active profile normally stays in use and a small
 //! set of game changes ([`Overlay`], `features::games::GameOverrides`: virtual pad on,
 //! trackpads as sticks) is laid on top; [`set_overlay`] re-applies every follower so they can
-//! read it ([`overlay`]). An older kind of per-game preset is a full *settings folder* used
+//! read it ([`overlay`]); the game's own button remaps, if it has any, are laid on the bindings
+//! store's game layer (`BindingStore::set_game_layer`). An older kind of per-game preset is a full *settings folder* used
 //! instead of the profile ([`Context`], [`enter_context`]: bindings and every follower point at
 //! that folder). Activating any profile leaves both. `active` always names the desktop profile,
 //! and [`ProfilesView::game`] says which game is on.
@@ -195,12 +196,14 @@ impl Profiles {
     }
 
     /// Game changes on top of the active profile (None = off). Leaves a full-preset context
-    /// first, pointing `store` back at the profile (followers are reloaded by the caller).
+    /// first, pointing `store` back at the profile (followers are reloaded by the caller). The
+    /// game's own button remaps go on the store's game layer (the profile's file is untouched).
     pub fn lay(&self, overlay: Option<Overlay>, store: &mut BindingStore) -> Result<()> {
         if self.context.lock().unwrap().is_some() {
             store.switch_to(self.bindings_path(self.active()))?;
             *self.context.lock().unwrap() = None;
         }
+        store.set_game_layer(overlay.as_ref().map(|o| o.overrides.bindings.clone()).unwrap_or_default());
         *self.overlay.lock().unwrap() = overlay;
         Ok(())
     }
@@ -743,11 +746,20 @@ mod tests {
         assert_eq!(v.profiles[0].remaps, 1, "profile 1 still counts its own remaps");
         // Game changes on the profile instead: back to the profile's own files, context gone.
         let ov = Overlay { game_id: "abc".into(), game_name: "Toy Shire".into(), preset_id: None, preset_name: "Game changes".into(), overrides: Default::default() };
-        p.lay(Some(ov), &mut store).unwrap();
+        p.lay(Some(ov.clone()), &mut store).unwrap();
         assert!(p.context().is_none() && p.current_overlay().is_some());
         assert_eq!(store.all(), [("L4", "X")], "the profile's own remaps");
         assert_eq!(p.active_settings_path("trackpad"), p.settings_path(0, "trackpad"));
         assert!(p.view(&store).game.is_some_and(|g| g.overlay));
+        // The game's own button remaps go on top of the profile's while it is on, and off again.
+        let mut with_buttons = Overlay { game_id: "abc".into(), game_name: "Toy Shire".into(), preset_id: Some("b".into()), preset_name: "This game's buttons".into(), overrides: Default::default() };
+        with_buttons.overrides.bindings = vec![crate::features::actions::ButtonBinding { from: "L4".into(), layer: 0, activators: vec![crate::features::actions::Activator::press(vec!["Y".into()])] }];
+        p.lay(Some(with_buttons), &mut store).unwrap();
+        assert_eq!(store.effective().binding("L4", 0).unwrap().activators[0].outputs, vec!["Y".to_string()]);
+        assert_eq!(store.all(), [("L4", "X")], "the profile's own file is unchanged");
+        p.lay(None, &mut store).unwrap();
+        assert!(store.game_layer().is_empty());
+        p.lay(Some(ov.clone()), &mut store).unwrap();
         p.enter(ctx, &mut store).unwrap();
         assert!(p.current_overlay().is_none(), "a full preset replaces the game changes");
         // Using a profile leaves the game context; the profile's files are untouched.

@@ -126,6 +126,10 @@ fn main() {
             features::games::get_overrides,
             features::games::set_overrides,
             features::games::reset_overrides,
+            features::games::get_game_buttons,
+            features::games::set_game_button,
+            features::games::reset_game_button,
+            features::games::reset_game_buttons,
             // Diagnostics
             diagnostics::get_diagnostics,
             diagnostics::set_diagnostics_active,

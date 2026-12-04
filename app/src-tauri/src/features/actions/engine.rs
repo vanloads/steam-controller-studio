@@ -1253,4 +1253,31 @@ mod tests {
         e.reset();
         assert!(steps.iter().all(|&(field, t0, t1)| run(&mut e, field, t0, t1).iter().all(|(_, h)| h.is_empty())));
     }
+
+    #[test]
+    fn a_games_bindings_layer_over_the_profile() {
+        let p = |o: &str| Activator::press(s(&[o]));
+        let profile = set(
+            vec![bind("A", 0, vec![p("Key:Space")]), bind("B", 0, vec![p("Key:KeyE")]), bind("B", 1, vec![p("Key:KeyQ")])],
+            vec![Chord { buttons: s(&["A", "B"]), layer: 0, window_ms: None, action: p("Key:Tab") }],
+        );
+        // The game changes A (override wins), sets X (new), and leaves B alone (falls through).
+        let game = vec![bind("A", 0, vec![p("Key:KeyF")]), bind("X", 0, vec![p("Mouse:Left")]), bind("Y", 0, vec![])];
+        let merged = profile.layered(&game);
+        assert_eq!(merged.binding("A", 0).unwrap().activators, vec![p("Key:KeyF")], "the game's binding wins");
+        assert_eq!(merged.binding("B", 0).unwrap().activators, vec![p("Key:KeyE")], "unset buttons fall through");
+        assert_eq!(merged.binding("B", 1).unwrap().activators, vec![p("Key:KeyQ")], "other layers stay the profile's");
+        assert_eq!(merged.binding("X", 0).unwrap().activators, vec![p("Mouse:Left")]);
+        assert!(merged.binding("Y", 0).is_none(), "an empty game binding changes nothing");
+        assert_eq!(merged.chords, profile.chords, "chords stay the profile's");
+        assert_eq!(profile.binding("A", 0).unwrap().activators, vec![p("Key:Space")], "the profile itself is unchanged");
+        // Resetting (removing the game's binding) gives the profile's back.
+        let reset = profile.layered(&game[1..]);
+        assert_eq!(reset.binding("A", 0).unwrap().activators, vec![p("Key:Space")]);
+        assert_eq!(profile.layered(&[]), profile);
+        // The engine runs the merged set: A now presses F (without the chord, which would hold A back).
+        let mut e = Engine::new(ActionSet { chords: Vec::new(), ..merged });
+        e.update(bit("A"), 0);
+        assert_eq!(e.held(), s(&["Key:KeyF"]));
+    }
 }

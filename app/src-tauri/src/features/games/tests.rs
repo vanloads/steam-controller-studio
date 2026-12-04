@@ -459,3 +459,102 @@ fn games_engine_xna_family_and_sdl() {
     // Nothing known: not decided (the Steam controller).
     assert_eq!(engine_pad("none", "Game.exe", &["readme.txt", "Content/music.ogg"]), None);
 }
+
+fn press(from: &str, out: &str) -> crate::features::actions::ButtonBinding {
+    crate::features::actions::ButtonBinding { from: from.into(), layer: 0, activators: vec![crate::features::actions::Activator::press(vec![out.into()])] }
+}
+
+#[test]
+fn game_changes_saved_before_button_remaps_load_without_any() {
+    // A file from before: no `bindings`. It loads, and is written back without the field.
+    let old = r#"{ "virtual_pad": true, "controller": "auto", "xinput": false }"#;
+    let o: GameOverrides = serde_json::from_str(old).unwrap();
+    assert!(o.bindings.is_empty());
+    assert!(!serde_json::to_string(&o).unwrap().contains("bindings"));
+    // With some: they round-trip; broken or duplicate ones are dropped when cleaned.
+    let text = r#"{ "bindings": [
+        { "from": "A", "activators": [{ "outputs": ["Key:Space"] }] },
+        { "from": "A", "activators": [{ "outputs": ["Key:KeyQ"] }] },
+        { "from": "Nope", "activators": [{ "outputs": ["Key:Space"] }] },
+        { "from": "B", "activators": [{ "outputs": ["Key:NotAKey"] }] } ] }"#;
+    let o: GameOverrides = serde_json::from_str(text).unwrap();
+    assert_eq!(o.bindings.len(), 4);
+    let o = o.clean();
+    assert_eq!(o.bindings, vec![press("A", "Key:Space")]);
+    let back: GameOverrides = serde_json::from_str(&serde_json::to_string(&o).unwrap()).unwrap();
+    assert_eq!(back, o);
+}
+
+#[test]
+fn set_and_reset_a_games_buttons() {
+    let mut o = GameOverrides::default();
+    o.set_binding(press("A", "Key:Space")).unwrap();
+    o.set_binding(press("B", "X")).unwrap();
+    o.set_binding(press("A", "Key:KeyF")).unwrap();
+    assert_eq!(o.bindings, vec![press("A", "Key:KeyF"), press("B", "X")], "one per button, the newest wins");
+    assert!(o.set_binding(press("A", "Key:Nope")).is_err());
+    o.set_binding(crate::features::actions::ButtonBinding { from: "B".into(), layer: 0, activators: vec![] }).unwrap();
+    assert_eq!(o.bindings, vec![press("A", "Key:KeyF")], "no activators = back to the profile's");
+    o.reset_binding("A", 0);
+    assert!(o.bindings.is_empty());
+}
+
+#[test]
+fn a_games_first_button_change_makes_its_own_preset() {
+    let d = crate::store::test_dir("games-buttons");
+    let g = games_at(&d);
+    let app_wide = GameOverrides { virtual_pad: Some(false), ..Default::default() };
+    g.overrides.update(|v| *v = app_wide.clone());
+    g.lib.update(|l| l.games.push(Game { id: "g1".into(), name: "Toy Shire".into(), ..Default::default() }));
+    let (_, meta, b) = g.buttons_of("g1").unwrap();
+    assert!(meta.is_none() && b.is_empty(), "nothing made by looking");
+    assert!(g.lib.get().game("g1").unwrap().presets.is_empty());
+
+    g.edit_buttons("g1", |o| o.set_binding(press("A", "Key:Space"))).unwrap();
+    let lib = g.lib.get();
+    let game = lib.game("g1").unwrap();
+    assert_eq!(game.presets.len(), 1);
+    let p = &game.presets[0];
+    assert_eq!((p.name.as_str(), p.kind, game.active_preset.as_deref()), (BUTTONS_PRESET, PresetKind::Overlay, Some(p.id.as_str())));
+    // The preset is the app-wide game changes plus the button: what the game uses from now on.
+    let Use::Overlay(o) = g.resolve(Some(game), game.active_preset.as_deref(), "") else { panic!("overlay expected") };
+    assert_eq!(o.overrides.virtual_pad, Some(false));
+    assert_eq!(o.overrides.bindings, vec![press("A", "Key:Space")]);
+    assert!(g.overrides.get().bindings.is_empty(), "the app-wide game changes are untouched");
+
+    // The next change goes into the same preset; a reset empties it.
+    g.edit_buttons("g1", |o| o.set_binding(press("B", "Y"))).unwrap();
+    assert_eq!(g.lib.get().game("g1").unwrap().presets.len(), 1);
+    assert_eq!(g.buttons_of("g1").unwrap().2.len(), 2);
+    g.edit_buttons("g1", |o| {
+        o.reset_binding("A", 0);
+        Ok(())
+    })
+    .unwrap();
+    assert_eq!(g.buttons_of("g1").unwrap().2, vec![press("B", "Y")]);
+
+    // A game on an older full-copy preset: refused, nothing written.
+    g.lib.update(|l| {
+        let x = l.game_mut("g1").unwrap();
+        x.presets.push(PresetMeta { id: "full".into(), name: "Old".into(), color: None, kind: PresetKind::Full });
+        x.active_preset = Some("full".into());
+    });
+    assert!(g.edit_buttons("g1", |o| o.set_binding(press("A", "X"))).is_err());
+    assert!(g.buttons_of("unknown").is_err());
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn shared_presets_with_button_remaps_lose_launches_unless_kept() {
+    let d = crate::store::test_dir("games-buttons-import");
+    let names = ["bindings"];
+    let text = r#"{"studio_preset":1,"name":"Shared","files":{"overrides":{"bindings":[
+        {"from":"R4","activators":[{"outputs":["Run:calc.exe"]}]},
+        {"from":"A","activators":[{"outputs":["Key:Space"]}]}]}}}"#;
+    assert_eq!(preset_launches(text, &names).unwrap().len(), 1);
+    let (_, _, kind) = unpack(text, &d.join("p"), &names, false).unwrap();
+    assert_eq!(kind, PresetKind::Overlay);
+    let o = JsonStore::<GameOverrides>::read(&d.join("p").join("overrides.json"));
+    assert_eq!(o.bindings, vec![press("A", "Key:Space")], "R4 is left to the profile");
+    let _ = std::fs::remove_dir_all(&d);
+}

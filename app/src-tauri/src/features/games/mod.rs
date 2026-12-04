@@ -13,7 +13,8 @@
 //!   it came from, hidden flag, its presets and which one is active (None = profile + game
 //!   changes).
 //! - `games/<game-id>/presets/<preset-id>/`: one preset. **Overlay** presets hold only
-//!   `overrides.json`: this game's own game changes, still on top of the profile. **Full**
+//!   `overrides.json`: this game's own game changes, still on top of the profile, including its
+//!   own button remaps (`buttons.rs`; the first change makes a preset for them). **Full**
 //!   presets (the older kind; no longer created from scratch, still read, copied and imported)
 //!   hold a whole settings folder like `profiles/<n>/` and replace the profile while in use
 //!   (`profiles::enter_context`).
@@ -57,11 +58,13 @@ use crate::names::{MAX_NAME, clean_name as clean};
 /// Library format: 2 = overlay model (old full presets no longer chosen automatically).
 const LIBRARY_VERSION: u32 = 2;
 
+mod buttons;
 pub mod engine;
 mod icon;
 mod model;
 mod presets;
 mod scan;
+pub use buttons::*;
 pub use icon::*;
 pub use model::*;
 pub use presets::*;
@@ -88,7 +91,8 @@ pub fn changes_file(app: &AppHandle, game: Option<&str>, preset: Option<&str>, n
     Some(dir.join(format!("{name}.json")))
 }
 
-/// What a game in front uses.
+/// What a game in front uses. Short-lived (made and put in use at once), so its size doesn't matter.
+#[allow(clippy::large_enum_variant)]
 pub enum Use {
     /// The active profile with game changes on top (the normal case).
     Overlay(Overlay),
@@ -482,8 +486,10 @@ pub fn get_overrides(app: AppHandle, game: Option<String>, preset: Option<String
 /// Saves game changes (app-wide, or an overlay preset's) and re-applies them if in use.
 #[tauri::command]
 pub async fn set_overrides(app: AppHandle, game: Option<String>, preset: Option<String>, overrides: GameOverrides) -> Result<GamesView, String> {
-    let o = overrides.clean();
+    let mut o = overrides.clean();
     let g = app.state::<Games>();
+    // The button remaps are changed only by their own commands (`buttons.rs`): a page holding
+    // an older copy of the game changes can't undo them.
     match (&game, &preset) {
         (Some(gid), Some(pid)) => {
             let lib = g.lib.get();
@@ -491,16 +497,18 @@ pub async fn set_overrides(app: AppHandle, game: Option<String>, preset: Option<
             if m.kind != PresetKind::Overlay {
                 return Err("that preset is a full copy; edit it with Edit".into());
             }
-            let path = g.preset_dir(gid, pid).join(format!("{OVERRIDES}.json"));
-            std::fs::create_dir_all(path.parent().unwrap_or(&g.dir)).map_err(|e| e.to_string())?;
-            std::fs::write(&path, serde_json::to_string_pretty(&o).unwrap_or_default()).map_err(|e| e.to_string())?;
+            o.bindings = g.overrides_of(Some(gid), Some(pid)).bindings;
+            g.write_overrides(gid, pid, &o)?;
         }
-        _ => g.overrides.update(|v| *v = o),
+        _ => g.overrides.update(|v| {
+            o.bindings = std::mem::take(&mut v.bindings);
+            *v = o;
+        }),
     }
     refreshed(&app, None).await
 }
 
-/// Back to the standard game changes (app-wide).
+/// Back to the standard game changes (app-wide; button remaps in them stay).
 #[tauri::command]
 pub async fn reset_overrides(app: AppHandle) -> Result<GamesView, String> {
     set_overrides(app, None, None, GameOverrides::default()).await

@@ -485,7 +485,8 @@ fn read_until_lost(app: &AppHandle, devs: &[(device::Endpoint, HidDevice)], send
             let s = store.lock().unwrap();
             if s.generation() != engine_gen {
                 engine_gen = s.generation();
-                engine.set_actions(s.actions().clone());
+                // The profile's bindings, with a game's own on top while it is on.
+                engine.set_actions(s.effective());
             }
         }
         if seen_recently {

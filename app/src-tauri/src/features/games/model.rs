@@ -2,6 +2,7 @@
 //! library ([`Library`], [`Game`], presets; `library.json`), with their migrations from older files.
 
 use super::*;
+use crate::features::actions::{self, ButtonBinding};
 
 // ---------- Game changes ----------
 
@@ -21,8 +22,17 @@ pub struct GameOverrides {
     pub xinput: bool = false,
     pub left: PadOverride = PadOverride { mode: Some(Mode::Joystick), stick: StickSide::Left, stick_style: StickStyle::Absolute, press: "L3".into(), ..Default::default() },
     pub right: PadOverride = PadOverride { mode: Some(Mode::Joystick), stick: StickSide::Right, stick_style: StickStyle::Camera, press: "Mouse:Left".into(), ..Default::default() },
+    /// Button remaps for this game only, laid over the profile's while it is on
+    /// (`ActionSet::layered`): one per button and layer, in the profile's binding format.
+    /// Buttons without one keep the profile's remap. Files from before have none (left out
+    /// when empty, so they are written back as they were).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub bindings: Vec<ButtonBinding> = Vec::new(),
 }
 }
+
+/// Most per-game button remaps kept (one per button and layer is far fewer).
+const MAX_GAME_BINDINGS: usize = 128;
 
 /// Which controller games see while they are in front.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -42,7 +52,35 @@ impl GameOverrides {
         self.controller.unwrap_or(if self.xinput { PadChoice::Xbox } else { PadChoice::Auto })
     }
 
+    /// Sets this game's remap of one button on one layer (replacing the one it had there). No
+    /// activators = back to the profile's for that button. Checked like a profile edit.
+    pub fn set_binding(&mut self, b: ButtonBinding) -> anyhow::Result<()> {
+        actions::check_binding(&b)?;
+        self.bindings.retain(|x| !(x.from == b.from && x.layer == b.layer));
+        if !b.activators.is_empty() {
+            anyhow::ensure!(self.bindings.len() < MAX_GAME_BINDINGS, "at most {MAX_GAME_BINDINGS} button changes per game");
+            self.bindings.push(b);
+        }
+        self.tidy_bindings();
+        Ok(())
+    }
+
+    /// Back to the profile's remap for one button on one layer.
+    pub fn reset_binding(&mut self, from: &str, layer: u8) {
+        self.bindings.retain(|x| !(x.from == from && x.layer == layer));
+    }
+
+    /// Sorted, one per (button, layer), none empty or broken (a hand-edited file).
+    fn tidy_bindings(&mut self) {
+        let mut set = actions::ActionSet { bindings: std::mem::take(&mut self.bindings), ..Default::default() };
+        set.bindings.retain(|b| actions::check_binding(b).is_ok());
+        set.normalize();
+        set.bindings.truncate(MAX_GAME_BINDINGS);
+        self.bindings = set.bindings;
+    }
+
     pub(super) fn clean(mut self) -> Self {
+        self.tidy_bindings();
         let choice = self.choice();
         self.controller = Some(choice);
         self.xinput = choice == PadChoice::Xbox;
