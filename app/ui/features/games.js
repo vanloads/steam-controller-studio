@@ -421,7 +421,7 @@
         <div class="gm-new"><button data-act="import-ok"><span class="icon">file_open</span>Import</button>
         <button class="ghost" data-act="import-cancel">Cancel</button></div></div>` : ""}
       <div class="gm-actions">
-        <button data-act="buttons"><span class="icon">gamepad</span>Buttons for this game</button>
+        <button data-act="buttons"><span class="icon">stadia_controller</span>Buttons for this game</button>
         <button data-act="exe" class="${x.exe ? "" : "primary"}"><span class="icon">swap_horiz</span>${x.exe ? "Change program" : "Choose program"}</button>
         <button data-act="hide">${x.hidden ? "Show in the list" : "Hide"}</button>
         <button data-act="never">${x.not_a_game ? "It is a game" : "Not a game"}</button>

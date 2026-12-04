@@ -77,7 +77,7 @@
   let data = null;              // GameButtons from Rust
   let remote = false;           // the Studio came in front of this game with Steam + Y
   let combo = "Y";              // Steam + this button (Settings), null = off
-  let mode = "idle";            // idle -> capture -> pick -> idle
+  let mode = "idle";            // idle -> press (waiting for the button) -> pick -> idle
   let source = null;            // the button being changed
   let held = [];                // controller buttons down in the last report
   let waitRelease = false;      // ignore presses until everything held at the start is let go
@@ -157,13 +157,13 @@
   }
 
   function renderPrompt() {
-    $("gr-prompt").classList.toggle("active", mode === "capture");
+    $("gr-prompt").classList.toggle("active", mode === "press");
     $("gr-capture").hidden = mode !== "idle";
-    $("gr-cancel").hidden = mode !== "capture";
+    $("gr-cancel").hidden = mode !== "press";
     $("gr-picker").hidden = mode !== "pick";
     panel?.show(mode === "pick");
     const text = $("gr-prompt-text");
-    if (mode === "capture") text.textContent = `Press the button you want to change.${remote ? " It won't do anything else." : ""}`;
+    if (mode === "press") text.textContent = `Press the button you want to change.${remote ? " It won't do anything else." : ""}`;
     else if (mode === "pick") {
       const now = words(own(source) ?? fromProfile(source), source);
       text.innerHTML = `What should <b>${esc(shortLabel(source))}</b> do in this game? Now: ${esc(now)}.`;
@@ -225,7 +225,7 @@
       panel?.reset();
       pendingMods = [];
     }
-    if (next === "capture") waitRelease = held.some(changeable);
+    if (next === "press") waitRelease = held.some(changeable);
     renderPrompt();
     renderList();
     if (next === "pick") {
@@ -280,7 +280,7 @@
     const now = state.buttons ?? [];
     const fresh = now.filter((b) => !held.includes(b));
     held = now;
-    if (pane.hidden || mode !== "capture") return;
+    if (pane.hidden || mode !== "press") return;
     if (waitRelease) { if (!now.some(changeable)) waitRelease = false; return; }
     const pressed = fresh.find(changeable);
     if (pressed) choose(pressed);
@@ -324,7 +324,7 @@
     $("gr-panel").append(panel.el);
 
     $("gr-game").onchange = (e) => { gameId = e.target.value; setMode("idle"); load(); };
-    $("gr-capture").onclick = () => setMode("capture");
+    $("gr-capture").onclick = () => setMode("press");
     $("gr-cancel").onclick = () => setMode("idle");
     $("gr-close").onclick = () => setMode("idle");
     $("gr-back").onclick = () => invoke("ingame_back").catch(() => {});
