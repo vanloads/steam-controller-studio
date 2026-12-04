@@ -443,18 +443,18 @@ fn games_engine_nwjs_and_rpg_maker() {
 
 #[test]
 fn games_engine_xna_family_and_sdl() {
-    use super::engine::PadApi::XInput;
+    use super::engine::PadApi::{Wgi, XInput};
     assert_eq!(engine_pad("xna", "Game.exe", &["Microsoft.Xna.Framework.Game.dll"]), Some(("XNA", XInput)));
     // XNA from the installed redistributable: no framework DLL, but .xnb assets or Steam's redist.
     assert_eq!(engine_pad("xna-xnb", "Terraria.exe", &["Content/Fonts.xnb"]), Some(("XNA", XInput)));
     assert_eq!(engine_pad("xna-redist", "Game.exe", &["_CommonRedist/XNA/4.0/xnafx40_redist.msi"]), Some(("XNA", XInput)));
     assert_eq!(engine_pad("mg-dx", "Game.exe", &["MonoGame.Framework.dll", "SharpDX.XInput.dll"]), Some(("MonoGame (DirectX)", XInput)));
-    assert_eq!(engine_pad("mg-gl", "Game.exe", &["MonoGame.Framework.dll", "SDL2.dll"]), Some(("MonoGame", XInput)));
-    assert_eq!(engine_pad("fna2", "Celeste.exe", &["FNA.dll", "SDL2.dll", "Content/x.xnb"]), Some(("FNA", XInput)));
+    assert_eq!(engine_pad("mg-gl", "Game.exe", &["MonoGame.Framework.dll", "SDL2.dll"]), Some(("MonoGame", Wgi)));
+    assert_eq!(engine_pad("fna2", "Celeste.exe", &["FNA.dll", "SDL2.dll", "Content/x.xnb"]), Some(("FNA", Wgi)));
     // An SDL3.dll whose version can't be read is treated as before 3.4 (Xbox controller).
     assert_eq!(engine_pad("fna3", "Game.exe", &["FNA.dll", "SDL3.dll"]), Some(("FNA", XInput)));
     let sdl2 = engine_of("sdl2", "Hades2.exe", &["SDL2.dll"]).unwrap();
-    assert_eq!((sdl2.engine, sdl2.file, sdl2.api), ("SDL", "SDL2.dll", XInput));
+    assert_eq!((sdl2.engine, sdl2.file, sdl2.api), ("SDL", "SDL2.dll", Wgi), "SDL2 can't see the Xbox pad (measured)");
     assert_eq!(engine_pad("sdl3", "Game.exe", &["SDL3.dll"]), Some(("SDL", XInput)));
     // Nothing known: not decided (the Steam controller).
     assert_eq!(engine_pad("none", "Game.exe", &["readme.txt", "Content/music.ogg"]), None);

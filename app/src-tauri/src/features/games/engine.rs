@@ -11,8 +11,10 @@
 //! - Steam pad (HID): a gamepad to SDL 3.4+ (full features), Windows.Gaming.Input `Gamepad` and
 //!   GameInput (scpad installs the registry mapping). [`PadApi::Wgi`].
 //! - Xbox pad (XInput only, no HID): a gamepad to XInput callers only. [`PadApi::XInput`].
-//!   SDL2 and SDL3 before 3.4 see the Steam pad as an unmapped DirectInput joystick, so games
-//!   on them get this one.
+//!   SDL3 before 3.4 sees the Steam pad as an unmapped DirectInput joystick, so games on it get
+//!   this one. SDL2 is the exception: measured in scpad CI (api-matrix, SDL 2.32.10), it does
+//!   not list the Xbox pad at all, but reads the Steam pad as one correctly mapped gamepad with
+//!   the layout line Studio puts in `SDL_GAMECONTROLLERCONFIG` (`pad_hints`), and never twice.
 //!
 //! Rules, first match wins (most specific first). Sources: `scpad/research/engine-input-compat.md`.
 //!
@@ -31,7 +33,8 @@
 //! | MonoGame WindowsDX | `MonoGame.Framework.dll` + `SharpDX.XInput.dll` | Xbox |
 //! | XNA | `Microsoft.Xna.Framework*.dll`, `_CommonRedist\XNA\`, or `.xnb` files in `Content\` | Xbox |
 //! | SDL 3.4+ | `SDL3.dll` version | Steam |
-//! | SDL 3 before 3.4, SDL2 | `SDL3.dll` version, `SDL2.dll` | Xbox |
+//! | SDL 3 before 3.4 | `SDL3.dll` version | Xbox |
+//! | SDL2 | `SDL2.dll` | Steam (with Studio's layout line) |
 //! | anything else | | Steam (not decided here) |
 
 use std::path::Path;
@@ -189,7 +192,8 @@ pub fn identify(exe: &str) -> Option<Found> {
             return Some((ver(v), "SDL3.dll", reads, api));
         }
         if dir.join("SDL2.dll").is_file() {
-            return Some((String::new(), "SDL2.dll", "SDL2 (XInput)", PadApi::XInput));
+            // SDL2 can't see the Xbox pad (measured); the Steam pad with Studio's layout line works.
+            return Some((String::new(), "SDL2.dll", "SDL2 (Steam controller with Studio's button layout)", PadApi::Wgi));
         }
         None
     };
