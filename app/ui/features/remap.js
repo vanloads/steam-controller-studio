@@ -330,7 +330,8 @@ function onPadStatus(s) {
     text = "On for this profile. Games see a Steam Controller with your remaps, both trackpads, gyro and rumble. " +
       (Studio.linux
         ? "A game may show the real controller as well. The README has launch options that hide it."
-        : "Games and Steam you start from now on see only this one, not the real controller as well.");
+        : "Games and Steam you start from now on see only this one, not the real controller as well. " +
+          "Older SDL games are also told the Steam pad's button layout. Both go through your user environment variables and are removed when it's off.");
     cls = "ok";
   } else if (s.enabled) {
     text = "Waiting for the controller…";
