@@ -365,3 +365,97 @@ fn games_unity_version_picks_the_controller() {
     assert_eq!(detect(""), None);
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// A game folder under a fresh test folder with `files` (empty) in it; `exe` is the main exe
+/// (relative). Returns what Automatic finds for it.
+fn engine_of(name: &str, exe: &str, files: &[&str]) -> Option<super::engine::Found> {
+    let d = crate::store::test_dir(&format!("gm-engine-{name}"));
+    for f in files.iter().chain([&exe]) {
+        let p = d.join(f);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        if f.ends_with('/') {
+            std::fs::create_dir_all(&p).unwrap();
+        } else {
+            std::fs::write(&p, b"").unwrap();
+        }
+    }
+    let found = super::engine::identify(&d.join(exe).to_string_lossy());
+    let _ = std::fs::remove_dir_all(&d);
+    found
+}
+
+fn engine_pad(name: &str, exe: &str, files: &[&str]) -> Option<(&'static str, super::engine::PadApi)> {
+    engine_of(name, exe, files).map(|f| (f.engine, f.api))
+}
+
+#[test]
+fn games_version_rules_for_sdl3_and_nwjs() {
+    use super::engine::{PadApi, nwjs_api, sdl3_api};
+    // SDL 3.4.0 added the SInput driver (the Steam pad as a full gamepad).
+    assert_eq!(sdl3_api(3, 4), PadApi::Wgi);
+    assert_eq!(sdl3_api(3, 5), PadApi::Wgi); // CS2 ships 3.5
+    assert_eq!(sdl3_api(3, 3), PadApi::XInput); // Rivals 2's input plugin ships 3.3
+    assert_eq!(sdl3_api(3, 2), PadApi::XInput); // Godot 4.5-4.7
+    // nw.dll carries the NW.js version; 0.80 is the first on Chromium 117 (WGI by default).
+    assert_eq!(nwjs_api(0, 48), PadApi::XInput); // RPG Maker MZ 1.6.1+
+    assert_eq!(nwjs_api(0, 79), PadApi::XInput); // Chromium 116
+    assert_eq!(nwjs_api(0, 80), PadApi::Wgi); // Chromium 117
+    assert_eq!(nwjs_api(1, 0), PadApi::Wgi);
+}
+
+#[test]
+fn games_engine_unreal() {
+    use super::engine::PadApi::XInput;
+    // The real exe, by name.
+    assert_eq!(engine_pad("ue-ship", "Game/Binaries/Win64/Game-Win64-Shipping.exe", &[]), Some(("Unreal Engine", XInput)));
+    // The launcher in the root, next to Engine\ (shipped games keep only some of its folders).
+    assert_eq!(engine_pad("ue-stub", "Pal.exe", &["Engine/Programs/", "Pal/Binaries/Win64/"]), Some(("Unreal Engine", XInput)));
+    // UE3: Binaries\Win64\Game.exe with Engine\ at the root; Unreal wins over a shipped SDL2.dll.
+    assert_eq!(engine_pad("ue3", "Binaries/Win64/Game.exe", &["Engine/Config/", "Binaries/Win64/SDL2.dll"]), Some(("Unreal Engine", XInput)));
+    // An empty Engine folder alone says nothing.
+    assert_eq!(engine_pad("ue-no", "Game.exe", &["Engine/"]), None);
+}
+
+#[test]
+fn games_engine_godot_gamemaker_defold_air() {
+    use super::engine::PadApi::XInput;
+    assert_eq!(engine_pad("godot", "JohnGleep.exe", &["JohnGleep.pck"]), Some(("Godot", XInput)));
+    // A .pck with another name (Wwise sound banks use .pck too) is not Godot.
+    assert_eq!(engine_pad("godot-no", "Game.exe", &["sounds_eng.pck"]), None);
+    assert_eq!(engine_pad("gm", "Game.exe", &["data.win", "options.ini"]), Some(("GameMaker", XInput)));
+    assert_eq!(engine_pad("defold", "Game.exe", &["game.arcd", "game.arci", "game.projectc"]), Some(("Defold", XInput)));
+    assert_eq!(engine_pad("adobe-air", "Game.exe", &["Adobe AIR/Versions/1.0/"]), Some(("Adobe AIR", XInput)));
+    assert_eq!(engine_pad("air-meta", "Game.exe", &["META-INF/AIR/application.xml"]), Some(("Adobe AIR", XInput)));
+}
+
+#[test]
+fn games_engine_nwjs_and_rpg_maker() {
+    use super::engine::PadApi::XInput;
+    // No readable version (an empty nw.dll): the XInput fetcher of the NW.js RPG Maker ships.
+    assert_eq!(engine_pad("rmmz", "Game.exe", &["nw.dll", "js/rmmz_core.js"]), Some(("RPG Maker MZ", XInput)));
+    assert_eq!(engine_pad("rmmv", "Game.exe", &["nw.dll", "www/js/rpg_core.js"]), Some(("RPG Maker MV", XInput)));
+    assert_eq!(engine_pad("nw", "Game.exe", &["nw.dll"]), Some(("NW.js", XInput)));
+    assert_eq!(engine_pad("rmmv-no-nw", "Game.exe", &["www/js/rpg_core.js"]), Some(("RPG Maker MV", XInput)));
+    assert_eq!(engine_pad("package-nw", "Game.exe", &["package.nw"]), Some(("NW.js", XInput)));
+    // A www folder alone is not NW.js.
+    assert_eq!(engine_pad("www", "Game.exe", &["www/index.html"]), None);
+}
+
+#[test]
+fn games_engine_xna_family_and_sdl() {
+    use super::engine::PadApi::XInput;
+    assert_eq!(engine_pad("xna", "Game.exe", &["Microsoft.Xna.Framework.Game.dll"]), Some(("XNA", XInput)));
+    // XNA from the installed redistributable: no framework DLL, but .xnb assets or Steam's redist.
+    assert_eq!(engine_pad("xna-xnb", "Terraria.exe", &["Content/Fonts.xnb"]), Some(("XNA", XInput)));
+    assert_eq!(engine_pad("xna-redist", "Game.exe", &["_CommonRedist/XNA/4.0/xnafx40_redist.msi"]), Some(("XNA", XInput)));
+    assert_eq!(engine_pad("mg-dx", "Game.exe", &["MonoGame.Framework.dll", "SharpDX.XInput.dll"]), Some(("MonoGame (DirectX)", XInput)));
+    assert_eq!(engine_pad("mg-gl", "Game.exe", &["MonoGame.Framework.dll", "SDL2.dll"]), Some(("MonoGame", XInput)));
+    assert_eq!(engine_pad("fna2", "Celeste.exe", &["FNA.dll", "SDL2.dll", "Content/x.xnb"]), Some(("FNA", XInput)));
+    // An SDL3.dll whose version can't be read is treated as before 3.4 (Xbox controller).
+    assert_eq!(engine_pad("fna3", "Game.exe", &["FNA.dll", "SDL3.dll"]), Some(("FNA", XInput)));
+    let sdl2 = engine_of("sdl2", "Hades2.exe", &["SDL2.dll"]).unwrap();
+    assert_eq!((sdl2.engine, sdl2.file, sdl2.api), ("SDL", "SDL2.dll", XInput));
+    assert_eq!(engine_pad("sdl3", "Game.exe", &["SDL3.dll"]), Some(("SDL", XInput)));
+    // Nothing known: not decided (the Steam controller).
+    assert_eq!(engine_pad("none", "Game.exe", &["readme.txt", "Content/music.ogg"]), None);
+}

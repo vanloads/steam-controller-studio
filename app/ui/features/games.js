@@ -267,7 +267,7 @@
       <label class="switch"><input type="checkbox" data-ov="pad" ${o.virtual_pad !== false ? "checked" : ""}><span>Virtual controller on</span></label>
       <div class="gm-ov-row"><label>Controller games see <select data-ov="controller">${opts(OV_CONTROLLER, choice(o))}</select></label></div>
       <p class="hint">${choice(o) === "auto"
-        ? "Automatic: when Game mode starts for a game in your list, Studio reads the version of the game's engine file (for Unity games, UnityPlayer.dll next to the game) to pick the controller it can see. Unity 2022.3 and newer get the Steam controller, older Unity the Xbox one; other games get the Steam controller. Nothing is sent anywhere. Pick Steam or Xbox to choose yourself; then nothing is read."
+        ? "Automatic: when Game mode starts for a game in your list, Studio looks for engine files next to it (such as UnityPlayer.dll, data.win, nw.dll, SDL3.dll or Unreal's Engine folder) and reads their version numbers to pick the controller the game can see; other games get the Steam controller. Nothing is sent anywhere. Pick Steam or Xbox to choose yourself; then nothing is read."
         : choice(o) === "xbox"
           ? "Xbox controller: for games that read Xbox controllers alone, such as Rocket League with Steam Input off. Most other games don't see it."
           : "Steam controller: what most games read, through SDL or Windows.Gaming.Input."}
@@ -429,13 +429,13 @@
     box.querySelector("h3").textContent = x.name;
     box.querySelector(".gm-path").textContent = x.exe || "No program chosen yet: the Studio couldn't tell which one is the game.";
     box.querySelector("[data-rename]")?.focus();
-    // What "Controller games see: Automatic" finds for this game (reads its engine's version file
+    // What "Controller games see: Automatic" finds for this game (looks at its engine files
     // only while Automatic is chosen, and only now that its page is open).
     const det = box.querySelector("[data-detected]");
     if (choice(games.overrides) === "auto") {
       invoke("game_detected", { id: x.id }).then((d) => {
         if (!d || !det.isConnected) return;
-        det.textContent = `${d.engine} ${d.version}: reads controllers through ${d.reads}. With "Controller games see: Automatic" it gets the ${d.controller === "xbox" ? "Xbox" : "Steam"} controller.`;
+        det.textContent = `${d.engine}${d.version ? ` ${d.version}` : ""} (found ${d.file}) · reads controllers through ${d.reads} · with "Controller games see: Automatic" it gets the ${d.controller === "xbox" ? "Xbox" : "Steam"} controller.`;
         det.hidden = false;
       }).catch(() => {});
     }

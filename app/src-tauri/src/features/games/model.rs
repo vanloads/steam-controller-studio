@@ -28,7 +28,7 @@ pub struct GameOverrides {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PadChoice {
-    /// Told from the game's own files when it can be (Unity: see `engine.rs`), else the Steam one.
+    /// Told from the engine files next to the game when it can be (see `engine.rs`), else the Steam one.
     /// The only choice that reads anything from the game's folder.
     Auto,
     /// The Steam controller (SInput): most games, through SDL or Windows.Gaming.Input.

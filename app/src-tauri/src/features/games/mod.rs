@@ -28,10 +28,12 @@
 //! Privacy: games are found only by [`scan_folder`] over the folders the user chose (4 folder
 //! levels deep, enough for Unreal's Binaries\Win64), and only when the user adds a folder or
 //! presses Rescan. Icons and version info are read only from exes in that list (or one the user
-//! picked). With "Controller games see: Automatic" (the default), the version of a listed game's
-//! engine file (Unity's `UnityPlayer.dll`, next to its exe) is read too, when Game mode starts for
-//! it and when its page is open ([`engine`]); choosing Steam or Xbox reads nothing. All of it
-//! stays on this PC. "Running now" means Game mode is on for that game; nothing else is watched.
+//! picked). With "Controller games see: Automatic" (the default), Studio also checks which engine
+//! files with fixed names sit next to a listed game's exe (or in Unreal's standard layout above
+//! it), such as `UnityPlayer.dll`, `data.win`, `nw.dll` or `SDL3.dll`, and reads the version
+//! number of three of them (`UnityPlayer.dll`, `SDL3.dll`, `nw.dll`); no file contents, when Game
+//! mode starts for it and when its page is open ([`engine`]). Choosing Steam or Xbox reads
+//! nothing. All of it stays on this PC. "Running now" means Game mode is on for that game; nothing else is watched.
 
 use super::autoprofile::{Pick, exe_stem, normalize_path, path_forms, pick_blocking, same_path};
 use super::profiles::{self, Context, Overlay, Profiles};
@@ -418,13 +420,16 @@ pub fn remove_game(app: AppHandle, id: String) -> Result<GamesView, String> {
     Ok(changed(&app))
 }
 
-/// What Automatic finds for a game in the list, for its page: the engine and version, how it
-/// reads controllers and the controller it then gets. Reads the game's version file (Unity's
-/// `UnityPlayer.dll`) only when its page asks; None = nothing recognised.
+/// What Automatic finds for a game in the list, for its page: the engine and version, the file
+/// that told, how it reads controllers and the controller it then gets. Looks at the game's
+/// engine files ([`engine::identify`]) only when its page asks; None = nothing recognised.
 #[derive(Debug, Clone, Serialize)]
 pub struct Detected {
     pub engine: String,
+    /// "" when no version is known.
     pub version: String,
+    /// The engine file or folder that told (e.g. "UnityPlayer.dll").
+    pub file: String,
     pub reads: &'static str,
     /// "steam" or "xbox".
     pub controller: &'static str,
@@ -434,13 +439,13 @@ pub struct Detected {
 pub async fn game_detected(app: AppHandle, id: String) -> Option<Detected> {
     let exe = app.state::<Games>().lib.get().game(&id)?.exe.clone();
     tauri::async_runtime::spawn_blocking(move || {
-        let (major, minor) = engine::unity_version(Path::new(&exe))?;
-        let api = engine::unity_api(major, minor);
+        let f = engine::identify(&exe)?;
         Some(Detected {
-            engine: "Unity".into(),
-            version: format!("{major}.{minor}"),
-            reads: if api == engine::PadApi::Wgi { "Windows.Gaming.Input" } else { "XInput" },
-            controller: if api == engine::PadApi::Wgi { "steam" } else { "xbox" },
+            engine: f.engine.into(),
+            version: f.version,
+            file: f.file.into(),
+            reads: f.reads,
+            controller: if f.api == engine::PadApi::Wgi { "steam" } else { "xbox" },
         })
     })
     .await
