@@ -48,15 +48,15 @@ remove names, serial numbers and tokens from logs before pasting them anywhere.
 - **Remapping:** keys, mouse and a virtual controller for games (a full Steam Controller: back buttons, trackpads, gyro); long press, double tap, turbo, toggles,
   macros, chords and layers; a ready-made window-management layout.
 - **Profiles:** four slots, switched automatically per game.
-- **Game mode:** the virtual controller in games (trackpads as sticks), mouse and keyboard on the
-  desktop, switched by the game folders you choose or with Steam + View; per-game presets.
+- **Game mode:** every game gets its own complete setup, separate from your desktop profiles. A game
+  you never changed plays with the standard game layout (virtual controller on, trackpads as sticks);
+  switched by the game folders you choose or with Steam + View; per-game presets.
 - **Remap from inside a game:** in Game mode, press **Steam + Y** and the Studio comes to the front
-  on the 3D Controller page, set to that game. Press the button you want to change (or click it on
-  the model), pick what it should do with the D-pad and A, then press Steam + Y again to go back.
-  The change is for that game only: your profile stays as it is, buttons you don't change keep the
-  profile's remap, and the game's own changes are tinted on the model. "Edit this game's buttons" on
-  a game's card opens the same view. The game gets no input while the Studio is in front, and games
-  in exclusive fullscreen minimise until you go back.
+  on the 3D Controller page with that game's setup ("Game: <name>"). Press the button you want to
+  change (or click it on the model), pick what it should do with the D-pad and A, then press
+  Steam + Y again to go back. The change is for that game only; your desktop profiles never change.
+  **Edit controls** on a game's card opens the same setup. The game gets no input while the Studio is
+  in front, and games in exclusive fullscreen minimise until you go back.
 - **Trackpads:** mouse, scroll, D-pad, key-grid and joystick modes, with pressure-based clicks.
 - **Haptics:** Steam-style clicks and ticks (a "Stock" preset), adjustable per pad.
 - **Haptic audio (experimental):** play your own sound clips through the two grip motors. An
@@ -129,8 +129,9 @@ decides *what* the pad reports; scpad makes the operating system show that pad t
   that fails, `probe()` supplies the plain-words reason shown on the Controller page.
 - **Every loop:** `features/pad.rs` builds a `PadState` from the real state, your remaps, stick and trigger tuning and
   trackpad joysticks, then sends it. Rumble from the game comes back and is played on the controller's motors.
-- **Which controller games see:** Games > In games (and each game's own changes) has *Controller games see: Automatic,
-  Steam controller or Xbox controller*. The Xbox one is an XInput pad: Studio unplugs the Steam pad and plugs it in, so
+- **Which controller games see:** each game's setup has *Controller games see: Automatic, Steam controller or Xbox
+  controller* (Controller page, under the virtual controller switch, while the game's setup is open). Desktop profiles
+  always use the Steam controller. The Xbox one is an XInput pad: Studio unplugs the Steam pad and plugs it in, so
   there is only one at a time. **Automatic** (the default) is the only choice that reads anything from a game's folder:
   when Game mode starts for a game in your list, or you open its page, Studio reads the version number of the game's
   engine file. Today that is only Unity's `UnityPlayer.dll`, next to the game's exe. Unity 2022.3 and newer (Unity 6
@@ -258,15 +259,18 @@ Windows 10/11 x64 is the main target. Linux builds are less tested, and there is
    controller, a Steam Controller with your remaps, both trackpads, gyro and rumble.
 2. Open **Library > Games** and click **Add a game folder**: choose the folder your games are
    installed in. The Studio lists the games in it (only when you add a folder or press Rescan).
-3. Open a game from that folder and press **Steam + View**: the trackpads become joysticks.
-   **Your profile stays in use** (buttons, haptics, gyro, light) with a few game changes on top:
-   the virtual controller on, the left trackpad as the left stick (press = L3) and the
-   right trackpad as a camera stick (press = left mouse click). Change them under **In games**.
+3. Open a game from that folder and press **Steam + View**: the game's own setup is used instead of
+   your desktop profile. Nothing from a desktop profile is used in a game. A game you never changed
+   plays with the **standard game layout**: the virtual controller on, buttons as gamepad buttons,
+   the left trackpad as the left stick (press = L3), the right trackpad as a camera stick
+   (press = left mouse click), gyro off. Change it with **Edit controls** on the game's card or
+   **Steam + Y** in the game; **Reset to the game layout** brings the standard layout back, and
+   **Copy setup from...** copies another game's setup or a desktop profile once.
    Press **Steam + View** again to switch back; Game mode also ends when the game closes. Mark
    exceptions with **Not a game**, or add a program by hand. **Switch automatically** (off by
    default) does this for you by checking every half second which program is in front.
-4. Optional: give a game its own **presets** (its own game changes) and pick the one it uses.
-   Presets can be exported and imported as `.json` files.
+4. Optional: give a game more **presets** (more complete setups) and pick the one it uses.
+   Setups and presets can be exported and imported as `.json` files.
 5. While Game mode is on, **Steam + RB / LB** picks the game's next / previous preset. The tray
    menu's **Game mode** turns it off, or on again for the last game while it still runs.
 
@@ -275,8 +279,7 @@ if you turn on Switch automatically. While Game mode is on, it only watches whet
 still running. It keeps no history.
 
 If a game still sees no controller, check the line under **Virtual controller for games** on the
-Controller page (it says what's missing) and that **Virtual controller on** is ticked under
-Games > In games.
+Controller page (it says what's missing) and that it is ticked while the game's setup is shown.
 
 While the virtual controller is on, Studio owns the real controller: games and Steam started from
 then on are told to ignore it (`SDL_GAMECONTROLLER_IGNORE_DEVICES` / `SDL_HIDAPI_IGNORE_DEVICES`

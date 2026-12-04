@@ -156,7 +156,7 @@
       lighting = s;
       max = s.channel_max;
       profile = view ? view.profiles[view.active] ?? null : null;
-      inGame = !!(view?.game && !view.game.overlay);
+      inGame = !!view?.game;
       const b = s.saved.brightness ?? s.brightness;
       if (b != null) $("led-b").value = b;
       $("led-b-val").textContent = `${$("led-b").value}%`;

@@ -474,8 +474,8 @@ input[type=color]::-webkit-color-swatch { border: 1px solid var(--md-outline); b
 .bindings li.pad-target .to { color: var(--md-on-surface-variant); }
 .bindings li.pad-target .to::after { content: " (saved)"; font-weight: 400; font-size: 11px; }
 
-/* Game scope (remap.js): the banner over the model, the list's marks and the target picker.
-   --game-accent is also the model's tint for game changes (controller3d.js COLOR.game). */
+/* Controller page (remap.js): the banner over the model naming the setup in use, and the
+   controller-only target picker (Steam + Y from a game). */
 :root { --game-accent: var(--md-success); }
 .game-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px 10px 16px; margin-bottom: 12px;
   border-radius: var(--md-shape-lg); background: var(--md-secondary-container); color: var(--md-on-secondary-container);
@@ -485,16 +485,15 @@ input[type=color]::-webkit-color-swatch { border: 1px solid var(--md-outline); b
 .game-scope-text b { font-size: 16px; }
 .game-scope-text small { opacity: 0.8; font-size: var(--fs-sm); }
 .bindings .src { font-size: 12px; color: var(--md-on-surface-variant); white-space: nowrap; }
-.bindings li.own { box-shadow: inset 3px 0 0 var(--game-accent); }
-.bindings li.own .src { color: var(--game-accent); font-weight: 600; }
-.game-key { display: grid; gap: 8px; justify-items: start; margin: 8px 0; font-size: var(--fs-sm); color: var(--text-help); }
-.game-key p { margin: 0; }
-.game-swatch { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; background: var(--game-accent); box-shadow: 0 0 6px var(--game-accent); }
+.pad-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0; font-size: var(--fs-md); }
+.pad-choice[hidden] { display: none; }
+.pad-choice select { width: auto; max-width: 100%; }
 .game-targets { width: 100%; order: 3; display: grid; gap: 8px; max-height: 26vh; overflow: auto; padding: 4px; }
 /* The picker stays inside the stage, so the top of the model stays in view. */
 .view3d .prompt.navigable { max-height: calc(100% - 48px); overflow: auto; }
 .view3d .prompt.navigable .act-panel { max-height: 30vh; }
-#remap-view.game-scoped .side .gm-ctx, #remap-view.game-own .side .prof-side { display: none; }
+/* The banner over the model already names the setup in use. */
+#remap-view .side .prof-side { display: none; }
 @media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } .side { border-radius: 0; } }
 
 /* 3D controller */

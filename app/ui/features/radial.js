@@ -165,8 +165,7 @@
           <div class="ov-field">Choices for
             <div class="seg" id="ov-scope">
               <button data-scope="everywhere">Everywhere</button>
-              <button data-scope="profile">This profile</button>
-              <button data-scope="game" hidden>This game</button>
+              <button data-scope="profile">This setup</button>
             </div></div>
           <span class="ov-help" id="ov-scope-help"></span>
           <button class="ghost" id="ov-scope-own" hidden></button>
@@ -195,9 +194,9 @@
   const q = (sel) => pane.querySelector(sel) ?? toastCard.querySelector(sel);
   let settings = null;
   let buttons = [];
-  // Wheels (Rust: get_radial_wheels): the global one ("everywhere") and, if they have their
-  // own, the profile's and the game's. `settings.slices` holds the one being edited.
-  let wheels = null; // { in_use, profile: { scope, label, own, slices }, game: {...} | null }
+  // Wheels (Rust: get_radial_wheels): the global one ("everywhere") and the setup in use's
+  // (desktop profile or game), if it has its own. `settings.slices` holds the one being edited.
+  let wheels = null; // { in_use, profile: { scope, label, own, slices } }
   let scope = "everywhere";
   let globalSlices = [];
   let capture = null; // slice index waiting for a key
@@ -415,17 +414,15 @@
     }).join("") + `<circle r="26"/>`;
   }
 
-  // ---------- wheels: everywhere / this profile / this game ----------
+  // ---------- wheels: everywhere / this setup ----------
 
   function renderScope() {
     const row = q("#ov-scope-row");
     row.hidden = !wheels;
     if (!wheels) return;
-    if (scope === "game" && !wheels.game) scope = "everywhere";
-    pane.querySelector('#ov-scope [data-scope="game"]').hidden = !wheels.game;
     pane.querySelectorAll("#ov-scope button").forEach((b) => {
       b.classList.toggle("on", b.dataset.scope === scope);
-      b.title = b.dataset.scope === "everywhere" ? "Used wherever no profile or game has its own" : wheels[b.dataset.scope]?.label ?? "";
+      b.title = b.dataset.scope === "everywhere" ? "Used by every profile and game that has no choices of its own" : wheels[b.dataset.scope]?.label ?? "";
     });
     const w = wheels[scope];
     const inUse = wheels.in_use === scope;
@@ -437,7 +434,7 @@
       help.textContent = `${w.label} has its own choices${inUse ? " (in use now)" : ""}.`;
       own.textContent = "Use the Everywhere choices again";
     } else {
-      help.textContent = `${w?.label ?? ""} uses the ${scope === "game" ? "profile's" : "Everywhere"} choices.`;
+      help.textContent = `${w?.label ?? ""} uses the Everywhere choices.`;
       own.textContent = "Give it its own choices";
     }
   }
@@ -470,7 +467,7 @@
 
   async function setOwn(on) {
     try {
-      const from = scope === "game" && wheels.profile.own ? wheels.profile.slices : globalSlices;
+      const from = globalSlices;
       wheels = await invoke("set_radial_wheel", { scope, slices: on ? from.map((x) => ({ ...x })) : null });
       settings.slices = on ? wheels[scope].slices : [];
       status(on ? "It has its own choices now; change them below." : "Saved");

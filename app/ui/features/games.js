@@ -1,9 +1,9 @@
-// Games page (Library > Games): game folders, the games found in them, the game changes used in
-// every game ("In games": laid on top of the active profile) and optional per-game presets.
-// Rust side: app/src-tauri/src/features/games.rs (library, game changes, presets, icons,
-// export/import) and autoprofile.rs (game folders, Game mode, Desktop profile).
-// A preset is either "game changes" of its own (edited right here) or an older full copy of a
-// profile (Edit opens the normal editor pages on it, with a banner saying so).
+// Games page (Library > Games): game folders, the games found in them, and each game's own setup.
+// Rust side: app/src-tauri/src/features/games/ (library, setups, presets, icons, export/import)
+// and autoprofile/ (game folders, Game mode, Desktop profile).
+// A game never uses a desktop profile: it has its own complete setup, the standard game layout
+// until it is changed. Its controls are changed on the Controller page (3D model) and the other
+// pages, which show "Game: <name>" while its setup is open. Presets are more setups of the same game.
 // Steam Input conflicts (features/steam_input.rs): a one-time prompt when Steam Input for generic
 // controllers is on, and a "who handles it" choice on games that force Steam Input on.
 (() => {
@@ -53,14 +53,6 @@
   .gm-admin { display: flex; gap: var(--sp-2); align-items: flex-start; color: var(--md-on-surface); padding: var(--sp-2) var(--sp-3);
     border-radius: var(--r-chip); background: color-mix(in srgb, #f5a524 18%, transparent); }
   .gm-admin .icon { color: #f5a524; font-size: 18px; }
-  .gm-ov { display: grid; gap: var(--sp-3); }
-  .gm-ov-pad { display: grid; gap: var(--sp-2); padding: var(--sp-3); border-radius: var(--r-chip); background: var(--tag-bg); }
-  .gm-ov-pad h3 { margin: 0; font-size: var(--fs-md); }
-  .gm-ov-row { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); align-items: center; }
-  .gm-ov-row label { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); min-width: 0; font-size: var(--fs-md); }
-  .gm-ov-row select { width: auto; max-width: 100%; min-width: 0; }
-  .gm-ov-tune { margin-top: var(--sp-2); }
-  .gm-ov-pads { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--sp-3); }
   .gm-si { display: grid; gap: var(--sp-2); padding: var(--sp-3); border-radius: var(--r-chip); background: var(--tag-bg); }
   .gm-si p { margin: 0; overflow-wrap: anywhere; }
   .gm-si h3 { display: flex; align-items: center; gap: var(--sp-2); margin: 0; font-size: var(--fs-md); }
@@ -70,7 +62,6 @@
   .gm-si-dialog form { display: grid; gap: var(--sp-3); padding: var(--sp-5); }
   .gm-si-dialog h3 { margin: 0; font: 400 24px/32px var(--md-font); }
   .gm-si-dialog p { margin: 0; overflow-wrap: anywhere; }
-  li.gm-ov-inline { list-style: none; padding: var(--sp-2) 0 var(--sp-2) var(--sp-5, 24px); }
   @media (max-width: 640px) {
     .gm-preset { grid-template-columns: auto minmax(0, 1fr); }
     .gm-pbtns { grid-column: 1 / -1; justify-content: flex-start; }
@@ -85,10 +76,11 @@
     html: `
       <div class="card gm-head">
         <h2>Game mode</h2>
-        <p class="gm-hint">Open a game from your folders, then press <b>Steam + View</b> to switch the trackpads to joysticks.
-          Press again to switch back. Game mode also ends when the game closes. Your profile stays in use the whole time
-          (buttons, haptics, gyro, sticks, light); only the game changes below are added. While it's on,
-          <b>Steam + RB / LB</b> picks the game's next / previous preset.</p>
+        <p class="gm-hint">Open a game from your folders, then press <b>Steam + View</b>. The game gets its own setup
+          (its own buttons, trackpads, sticks, gyro and more); your desktop profiles are not used in games. A game you
+          never changed plays with the standard game layout: virtual controller on, left trackpad = left stick,
+          right trackpad = camera stick. Press again, or close the game, to go back to your desktop profile. While it's on,
+          <b>Steam + Y</b> opens the game's setup here, and <b>Steam + RB / LB</b> picks its next / previous preset.</p>
         <label class="switch"><input type="checkbox" id="gm-auto"><span>Switch automatically</span></label>
         <p class="gm-hint">Checks every half second which program is in front, and turns Game mode on for games from your
           folders and off when you leave them. Off by default.</p>
@@ -97,13 +89,6 @@
         </div>
         <div class="gm-now" id="gm-now"></div>
         <div class="play-status gm-status" id="gm-status"></div>
-      </div>
-
-      <div class="card gm-head">
-        <h2>In games</h2>
-        <p class="gm-hint" id="gm-ov-intro"></p>
-        <div class="gm-ov" id="gm-ov"></div>
-        <div class="gm-actions"><button id="gm-ov-reset"><span class="icon">restart_alt</span>Back to the standard changes</button></div>
       </div>
 
       <div class="card gm-head">
@@ -135,13 +120,13 @@
   });
   const $ = (id) => pane.querySelector(`#${id}`);
 
-  let games = null; // GamesView: { games, overrides, folders, profile, playing, editing }
+  let games = null; // GamesView: { games, folders, playing }
   let auto = null; // AutoView from autoprofile (config.game: folders, always, never, desktop_profile; now)
   let profiles = null; // ProfilesView (desktop profile names, game context)
   let selected = null; // game id shown in the detail card
   let renaming = null; // preset id being renamed
   let confirmDelete = null;
-  let openOv = null; // overlay preset id whose game changes are open for editing
+  let confirmReset = null; // game id whose "Reset to the game layout" waits for a second click
   let importing = null; // { game, launches, macros }: a picked preset that starts programs or has macros, waiting for an answer
   const icons = new Map(); // game id -> data URL or null (no icon)
   let steam = null; // SteamInputStatus: read from Steam's settings at start and when the page opens
@@ -187,15 +172,10 @@
     const now = $("gm-now");
     const on = profiles?.game;
     if (on) {
-      now.innerHTML = "Game mode: <b></b>";
-      now.querySelector("b").textContent = `on for ${on.game_name}${on.preset_id ? ` · ${on.preset_name}` : ""}`;
+      now.innerHTML = "In use: <b></b>";
+      now.querySelector("b").textContent = `${on.game_name}${on.preset_id ? ` · ${on.preset_name}` : ""}`;
     } else if (!g.folders.length && !g.always.length) now.textContent = "Game mode: off. Add your games folder to get started.";
     else now.textContent = "Game mode: off";
-
-    const intro = $("gm-ov-intro");
-    intro.innerHTML = "Your profile (<b></b>) is used, with these game changes:";
-    intro.querySelector("b").textContent = games.profile || "the profile in use";
-    ovEditor($("gm-ov"), games.overrides, (o) => act(() => invoke("set_overrides", { game: null, preset: null, overrides: o }), "Saved. Games use this from now on."));
 
     const fl = $("gm-folders");
     fl.innerHTML = "";
@@ -210,111 +190,6 @@
 
     renderGrid();
     renderDetail();
-  }
-
-  // ---------- game changes editor ("In games" and each "game changes" preset) ----------
-
-  const OV_MODES = [["", "Keep my profile's"], ["joystick", "Joystick"], ["mouse", "Mouse"], ["scroll", "Scroll wheel"], ["off", "Off"]];
-  const OV_PRESS = [
-    ["L3", "L3 (left stick click)"], ["R3", "R3 (right stick click)"], ["A", "A"], ["B", "B"], ["X", "X"], ["Y", "Y"],
-    ["Lb", "LB"], ["Rb", "RB"], ["Mouse:Left", "Left mouse click"], ["Mouse:Right", "Right mouse click"], ["", "Nothing"],
-  ];
-  const OV_CONTROLLER = [["auto", "Automatic (recommended)"], ["steam", "Steam controller"], ["xbox", "Xbox controller"]];
-  // Files saved before the choice: Xbox mode on = Xbox, off = Automatic (as the app reads them).
-  const choice = (o) => o.controller ?? (o.xinput ? "xbox" : "auto");
-  const opts = (list, cur) => list.map(([v, n]) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(n)}</option>`).join("");
-
-  // A pad's sliders and switches (the Trackpads page's own, `Studio.trackpadTuning`). A value the game
-  // doesn't set comes from the profile's pad, as in the app (else the default).
-  const TUNE_DEFAULTS = {
-    sensitivity: 1, acceleration: 0, trackball: false, friction: 0.5, steady_click: true, lift_guard: true, click_pressure: "medium",
-    scroll_speed: 1, circular: false, invert_scroll: false,
-    stick_inner: 0.12, stick_outer: 0.75, camera_speed: 1, camera_glide: 0.3, camera_min: 0.15, edge_spin: 0.5,
-  };
-  let profilePads = null;
-
-  /** Draws the game changes `o` into `box`; `save(newO)` is called after every change. */
-  function ovEditor(box, o, save) {
-    const T = Studio.trackpadTuning;
-    const eff = (side) => {
-      const p = o[side];
-      const e = { mode: p.mode, stick_style: p.stick_style };
-      for (const k of Object.keys(TUNE_DEFAULTS)) e[k] = p[k] ?? profilePads?.[side]?.[k] ?? TUNE_DEFAULTS[k];
-      return e;
-    };
-    const tune = (side, mode) =>
-      T && mode && mode !== "off"
-        ? `<div class="tp-settings gm-ov-tune">${T.tuning(eff(side))}${mode === "mouse" ? T.STEADY : ""}${T.CLICK_PRESSURE}</div>`
-        : "";
-    const pad = (side) => {
-      const p = o[side];
-      const mode = p.mode ?? "";
-      const stick = p.stick === "auto" ? side : p.stick;
-      const joy = mode === "joystick";
-      const press = OV_PRESS.some(([v]) => v === p.press) ? p.press : "";
-      return `<div class="gm-ov-pad" data-side="${side}">
-        <h3>${side === "left" ? "Left" : "Right"} trackpad</h3>
-        <div class="gm-ov-row"><label>Works as <select data-ov="mode">${opts(OV_MODES, mode)}</select></label></div>
-        ${joy ? `<div class="gm-ov-row">
-          <label>Drives the <select data-ov="stick">${opts([["left", "left stick"], ["right", "right stick"]], stick)}</select></label>
-          <label>Style <select data-ov="style">${opts([["absolute", "Absolute (thumb position)"], ["camera", "Camera (swipe speed)"]], p.stick_style)}</select></label>
-        </div>` : ""}
-        ${mode ? `<div class="gm-ov-row"><label>Pressing it does <select data-ov="press">${opts(joy ? OV_PRESS : OV_PRESS.filter(([v]) => v === "" || v.startsWith("Mouse:")), press)}</select></label></div>` : ""}
-        ${tune(side, mode)}
-      </div>`;
-    };
-    box.innerHTML = `
-      <label class="switch"><input type="checkbox" data-ov="pad" ${o.virtual_pad !== false ? "checked" : ""}><span>Virtual controller on</span></label>
-      <div class="gm-ov-row"><label>Controller games see <select data-ov="controller">${opts(OV_CONTROLLER, choice(o))}</select></label></div>
-      <p class="hint">${choice(o) === "auto"
-        ? "Automatic: when Game mode starts for a game in your list, Studio looks for engine files next to it (such as UnityPlayer.dll, data.win, nw.dll, SDL3.dll or Unreal's Engine folder) and reads their version numbers to pick the controller the game can see; other games get the Steam controller. Nothing is sent anywhere. Pick Steam or Xbox to choose yourself; then nothing is read."
-        : choice(o) === "xbox"
-          ? "Xbox controller: for games that read Xbox controllers alone, such as Rocket League with Steam Input off. Most other games don't see it."
-          : "Steam controller: what most games read, through SDL or Windows.Gaming.Input."}
-        Turning Game mode on swaps the controller, so a game that is already running sees a second one. If it acts up, restart the game with Game mode on.</p>
-      <p class="hint">Don't use these in games whose rules or anti-cheat forbid virtual controllers.</p>
-      <div class="gm-ov-pads">${pad("left")}${pad("right")}</div>`;
-    const showOut = (el) => {
-      const out = el.closest("[data-side]").querySelector(`[data-out="${el.dataset.k}"]`);
-      if (out && T) out.textContent = T.FORMATS[el.dataset.fmt](el.value);
-    };
-    for (const el of box.querySelectorAll(".gm-ov-tune [data-k]")) {
-      const v = eff(el.closest("[data-side]").dataset.side)[el.dataset.k];
-      if (el.type === "checkbox") el.checked = !!v;
-      else el.value = v;
-      showOut(el);
-    }
-    // The profile's pads, for the values a game doesn't set (drawn again once they arrive or change).
-    invoke("get_trackpad_settings").then((s) => {
-      const changed = JSON.stringify(s) !== JSON.stringify(profilePads);
-      profilePads = s;
-      if (changed && box.isConnected) ovEditor(box, o, save);
-    }).catch(() => {});
-    box.oninput = (e) => {
-      if (e.target.type === "range" && e.target.dataset.k) showOut(e.target);
-    };
-    box.onchange = (e) => {
-      const t = e.target;
-      if (t.dataset.k) {
-        const n = structuredClone(o);
-        const p = n[t.closest("[data-side]").dataset.side];
-        p[t.dataset.k] = t.type === "checkbox" ? t.checked : t.type === "range" ? Number(t.value) : t.value;
-        return save(n);
-      }
-      const k = t.dataset.ov;
-      if (!k) return;
-      const n = structuredClone(o);
-      if (k === "pad") n.virtual_pad = t.checked;
-      else if (k === "controller") n.controller = t.value;
-      else {
-        const p = n[t.closest("[data-side]").dataset.side];
-        if (k === "mode") p.mode = t.value || null;
-        if (k === "stick") p.stick = t.value;
-        if (k === "style") p.stick_style = t.value;
-        if (k === "press") p.press = t.value;
-      }
-      save(n);
-    };
   }
 
   function iconEl(game, cls = "gm-icon") {
@@ -334,9 +209,11 @@
     }).catch(() => {});
   }
 
+  // What a game plays with now: a preset, its own changed setup, or the standard layout.
+  const setupName = (game) => (game.standard ? "Standard game layout" : "Own setup");
   function presetName(game) {
     const p = game.presets.find((x) => x.id === game.active_preset);
-    return p ? p.name : "Profile + game changes";
+    return p ? p.name : setupName(game);
   }
 
   function renderGrid() {
@@ -361,7 +238,6 @@
       b.className = `gm-tile${x.id === selected ? " sel" : ""}${x.hidden || x.not_a_game || x.missing ? " dim" : ""}`;
       b.dataset.game = x.id;
       const badge = x.running ? `<span class="gm-badge run">Running now</span>`
-        : games.editing?.[0] === x.id ? `<span class="gm-badge edit">Editing</span>`
         : x.not_a_game ? `<span class="gm-badge mute">Not a game</span>` : x.hidden ? `<span class="gm-badge mute">Hidden</span>`
         : siOpen(x) ? `<span class="gm-badge" title="Forces Steam Input on: choose who handles the controller">Steam Input</span>` : "";
       b.innerHTML = `<div class="gm-tile-top"><span data-icon="${x.id}" class="gm-icon${icons.get(x.id) ? "" : " fallback"}"></span>${badge}</div>
@@ -380,48 +256,53 @@
     const x = games.games.find((g) => g.id === selected);
     box.hidden = !x;
     if (!x) return;
-    const editing = games.editing;
-    const rows = [{ id: null, name: "Profile + game changes", kind: "base" }, ...x.presets].map((p) => {
+    const inUse = games.playing?.[0] === x.id ? (games.playing[1] ?? null) : undefined;
+    // The game's own setup first, then its presets: each a whole setup of its own.
+    const rows = [{ id: null, name: "Game setup" }, ...x.presets].map((p) => {
       const on = (x.active_preset ?? null) === p.id;
-      const isEdit = editing && editing[0] === x.id && (editing[1] ?? null) === p.id;
-      const full = p.kind === "full";
-      const name = renaming === p.id && p.id != null
+      const own = p.id == null;
+      const name = renaming === p.id && !own
         ? `<input type="text" maxlength="60" value="${esc(p.name)}" data-rename="${p.id}" aria-label="Preset name">`
-        : `<span class="t">${esc(p.name)}</span>${full ? `<span class="gm-badge mute" title="An older full copy of a profile: it replaces your profile while in use">Full copy</span>` : ""}${isEdit ? `<span class="gm-badge edit">Editing</span>` : ""}`;
-      const common = `<button class="ic" data-rename-start="${p.id}" title="Rename"><span class="icon">drive_file_rename_outline</span></button>
+        : `<span class="t">${esc(p.name)}</span>${own ? `<span class="gm-badge mute">${esc(setupName(x))}</span>` : ""}${inUse === p.id ? `<span class="gm-badge edit">In use</span>` : ""}`;
+      const edit = `<button data-edit="${own ? "" : p.id}"><span class="icon">stadia_controller</span>Edit controls</button>`;
+      const exp = `<button class="ic" data-export="${own ? "" : p.id}" title="Export as a file"><span class="icon">ios_share</span></button>`;
+      const btns = own
+        ? `${edit}${exp}`
+        : `<label class="gm-swatch" title="Light colour" style="${p.color ? `background:${hex(p.color)}` : ""}"><input type="color" data-color="${p.id}" value="${p.color ? hex(p.color) : "#00ff4c"}"></label>
+           ${edit}
+           <button class="ic" data-rename-start="${p.id}" title="Rename"><span class="icon">drive_file_rename_outline</span></button>
            <button class="ic" data-dup="${p.id}" title="Duplicate"><span class="icon">content_copy</span></button>
-           <button class="ic" data-export="${p.id}" title="Export as a file"><span class="icon">ios_share</span></button>
+           ${exp}
            <button class="${confirmDelete === p.id ? "" : "ic"}" data-del="${p.id}" title="Delete">${confirmDelete === p.id ? "Delete? Click again" : `<span class="icon">delete</span>`}</button>`;
-      const btns = p.id == null
-        ? `<button data-act="to-ov">Change the game changes</button>`
-        : full
-          ? `<label class="gm-swatch" title="Light colour" style="${p.color ? `background:${hex(p.color)}` : ""}"><input type="color" data-color="${p.id}" value="${p.color ? hex(p.color) : "#00ff4c"}"></label>
-             <button data-edit="${p.id}"><span class="icon">edit</span>Edit</button>${common}`
-          : `<button data-ov-open="${p.id}"><span class="icon">edit</span>${openOv === p.id ? "Close" : "Change"}</button>${common}`;
-      const inline = !full && p.id != null && openOv === p.id ? `<li class="gm-ov-inline"><div class="gm-ov" data-ov-host="${p.id}"></div></li>` : "";
       return `<li class="gm-preset${on ? " on" : ""}">
         <input type="radio" name="gm-active" ${on ? "checked" : ""} data-use="${p.id ?? ""}" aria-label="Use ${esc(p.name)}">
-        <div class="gm-pname">${name}</div><div class="gm-pbtns">${btns}</div></li>${inline}`;
+        <div class="gm-pname">${name}</div><div class="gm-pbtns">${btns}</div></li>`;
     }).join("");
-    const others = games.games.flatMap((g) => g.presets.map((p) => [`${g.id}/${p.id}`, `${g.name}: ${p.name}`]));
+    const copyFrom = [
+      ...games.games.filter((g) => g.id !== x.id && !g.standard).map((g) => [`game:${g.id}`, `Game: ${g.name}`]),
+      ...(profiles?.profiles ?? []).map((p) => [`profile:${p.index}`, `Desktop profile: ${p.name}`]),
+    ];
+    const resetLabel = confirmReset === x.id ? "Reset? Click again" : "Reset to the game layout";
     box.innerHTML = `
       <div class="gm-detail-head">${iconEl(x)}<div><h3></h3><div class="gm-path"></div></div></div>
-      <p class="help">The selected one is used when this game comes to the front. Presets are optional: each one is your profile
-        with this game's own game changes.</p>
+      <p class="help">The ticked setup is used when Game mode is on for this game. Edit controls opens it on the Controller
+        page; changes there are for this game only.</p>
       ${siBox(x)}
       <p class="gm-hint" data-detected hidden></p>
       ${x.runs_as_admin ? `<p class="gm-hint gm-admin"><span class="icon">block</span>Runs as administrator: turn that off in the game's Properties → Compatibility for mouse/keys to work.</p>` : ""}
       <ul class="gm-presets">${rows}</ul>
       <div class="gm-new">
-        <button data-new="profile"><span class="icon">add</span>New preset</button>
-        ${others.length ? `<select data-copy aria-label="Copy a preset"><option value="">Copy a preset from…</option>${others.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join("")}</select>` : ""}
+        <button data-reset ${x.standard ? "disabled" : ""}><span class="icon">restart_alt</span>${resetLabel}</button>
+        <select data-copy-setup aria-label="Copy setup from"><option value="">Copy setup from…</option>${copyFrom.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join("")}</select>
+      </div>
+      <div class="gm-new">
+        <button data-new="setup"><span class="icon">add</span>New preset</button>
         <button data-act="import"><span class="icon">file_open</span>Import</button>
       </div>
       ${importing?.game === x.id ? `<div class="gm-import">${Studio.launchList(importing.launches, "preset", importing.keep, importing.macros)}
         <div class="gm-new"><button data-act="import-ok"><span class="icon">file_open</span>Import</button>
         <button class="ghost" data-act="import-cancel">Cancel</button></div></div>` : ""}
       <div class="gm-actions">
-        <button data-act="buttons"><span class="icon">stadia_controller</span>Edit this game's buttons</button>
         <button data-act="exe" class="${x.exe ? "" : "primary"}"><span class="icon">swap_horiz</span>${x.exe ? "Change program" : "Choose program"}</button>
         <button data-act="hide">${x.hidden ? "Show in the list" : "Hide"}</button>
         <button data-act="never">${x.not_a_game ? "It is a game" : "Not a game"}</button>
@@ -431,20 +312,14 @@
     box.querySelector(".gm-path").textContent = x.exe || "No program chosen yet: the Studio couldn't tell which one is the game.";
     box.querySelector("[data-rename]")?.focus();
     // What "Controller games see: Automatic" finds for this game (looks at its engine files
-    // only while Automatic is chosen, and only now that its page is open).
+    // only while its setup says Automatic, and only now that its page is open).
     const det = box.querySelector("[data-detected]");
-    if (choice(games.overrides) === "auto") {
+    if (x.controller === "auto") {
       invoke("game_detected", { id: x.id }).then((d) => {
         if (!d || !det.isConnected) return;
         det.textContent = `${d.engine}${d.version ? ` ${d.version}` : ""} (found ${d.file}) · reads controllers through ${d.reads} · with "Controller games see: Automatic" it gets the ${d.controller === "xbox" ? "Xbox" : "Steam"} controller.`;
         det.hidden = false;
       }).catch(() => {});
-    }
-    const host = box.querySelector("[data-ov-host]");
-    if (host) {
-      const preset = host.dataset.ovHost;
-      invoke("get_overrides", { game: x.id, preset }).then((o) =>
-        ovEditor(host, o, (n) => act(() => invoke("set_overrides", { game: x.id, preset, overrides: n }), "Saved."))).catch((e) => status(String(e), "err"));
     }
   }
 
@@ -565,22 +440,26 @@
       render();
       if (selected) $("gm-detail").scrollIntoView({ block: "nearest", behavior: "smooth" });
     } else if (d.act === "add-folder") addFolder();
-    else if (d.edit && x) {
-      await act(() => invoke("edit_preset", { game: x.id, preset: d.edit }));
-      Studio.show("remap-view");
-    } else if (d.ovOpen) {
-      openOv = openOv === d.ovOpen ? null : d.ovOpen;
-      renderDetail();
-    } else if (d.act === "to-ov") {
-      $("gm-ov").scrollIntoView({ block: "center", behavior: "smooth" });
+    else if (d.edit != null && x) {
+      const r = await run(() => invoke("open_game_setup", { game: x.id, preset: d.edit || null }));
+      if (r) { games = r; render(); Studio.show("remap-view"); }
+    } else if (d.reset != null && x) {
+      if (confirmReset !== x.id) {
+        confirmReset = x.id;
+        renderDetail();
+        setTimeout(() => { if (confirmReset === x.id) { confirmReset = null; renderDetail(); } }, 4000);
+        return;
+      }
+      confirmReset = null;
+      act(() => invoke("reset_game_setup", { game: x.id }), `${x.name} uses the standard game layout again.`);
     } else if (d.renameStart) {
       renaming = d.renameStart;
       renderDetail();
     } else if (d.dup && x) {
       const p = x.presets.find((q) => q.id === d.dup);
       act(() => invoke("create_preset", { game: x.id, name: `${p.name} copy`.slice(0, 60), from: `${x.id}/${p.id}` }), "Preset copied.");
-    } else if (d.export && x) {
-      const path = await run(() => invoke("export_preset", { game: x.id, preset: d.export }));
+    } else if (d.export != null && x) {
+      const path = await run(() => invoke("export_preset", { game: x.id, preset: d.export || null }));
       if (path) status(`Saved ${path}`, "ok");
     } else if (d.del && x) {
       if (confirmDelete !== d.del) { confirmDelete = d.del; renderDetail(); return; }
@@ -588,10 +467,7 @@
       act(() => invoke("delete_preset", { game: x.id, preset: d.del }), "Preset deleted.");
     } else if (d.new && x) {
       const n = x.presets.length + 1;
-      openOv = null;
-      const r = await run(() => invoke("create_preset", { game: x.id, name: `Preset ${n}`, from: d.new }), "Preset made and selected. Change its game changes below.");
-      if (r) { games = r; openOv = games.games.find((g) => g.id === x.id)?.active_preset ?? null; }
-      render();
+      act(() => invoke("create_preset", { game: x.id, name: `Preset ${n}`, from: d.new }), "Preset made from the game setup and ticked. Edit controls changes it.");
     } else if (d.act === "import" && x) {
       const r = await run(() => invoke("import_preset", { game: x.id }));
       if (r?.view) { importing = null; games = r.view; status("Preset imported.", "ok"); render(); }
@@ -606,8 +482,7 @@
     } else if (d.act === "exe" && x) {
       const exe = await run(() => invoke("pick_game_path", { folder: false }));
       if (exe) act(() => invoke("set_game_exe", { id: x.id, exe }), "Program changed.");
-    } else if (d.act === "buttons" && x) window.RemapUI?.openGame(x.id, x.name);
-    else if (d.act === "hide" && x) act(() => invoke("set_game_hidden", { id: x.id, hidden: !x.hidden }));
+    } else if (d.act === "hide" && x) act(() => invoke("set_game_hidden", { id: x.id, hidden: !x.hidden }));
     else if (d.act === "never" && x) setNever(x, !x.not_a_game);
     else if (d.si && x) act(() => invoke("set_steam_input_choice", { id: x.id, choice: d.si }), d.si === "steam"
       ? "Steam handles this game: the Studio stays out of it while Game mode is on for it." : "The Studio handles this game.");
@@ -620,9 +495,10 @@
     if (t.dataset.keepLaunches != null && importing) importing.keep = t.checked; // survives a re-render
     else if (t.dataset.use != null && x) act(() => invoke("set_active_preset", { game: x.id, preset: t.dataset.use || null }));
     else if (t.dataset.color && x) act(() => invoke("set_preset_color", { game: x.id, preset: t.dataset.color, color: fromHex(t.value) }));
-    else if (t.dataset.copy != null && t.value && x) {
+    else if (t.dataset.copySetup != null && t.value && x) {
       const from = t.value;
-      act(() => invoke("create_preset", { game: x.id, name: `Preset ${x.presets.length + 1}`, from }), "Preset copied.");
+      const what = t.selectedOptions[0]?.textContent ?? "";
+      act(() => invoke("copy_game_setup", { game: x.id, from }), `Copied ${what} into ${x.name}'s setup. Later changes there don't carry over.`);
     }
   });
 
@@ -651,21 +527,7 @@
     const exe = await run(() => invoke("pick_game_path", { folder: false }));
     if (exe) act(() => invoke("set_game_exe", { id: null, exe }), "Game added.");
   };
-  let resetArmed = false;
-  $("gm-ov-reset").onclick = async (e) => {
-    const b = e.currentTarget;
-    if (!resetArmed) {
-      resetArmed = true;
-      b.textContent = "Back to the standard changes? Click again";
-      setTimeout(() => { resetArmed = false; b.innerHTML = `<span class="icon">restart_alt</span>Back to the standard changes`; }, 4000);
-      return;
-    }
-    resetArmed = false;
-    b.innerHTML = `<span class="icon">restart_alt</span>Back to the standard changes`;
-    act(() => invoke("reset_overrides"), "Standard game changes: virtual controller, left pad = left stick (L3), right pad = camera stick (left click).");
-  };
-
-  // ---------- "Editing: ..." banner on the editor pages ----------
+  // ---------- "Game: ..." banner on the editor pages ----------
 
   const banners = [];
   function addBanner(target, where = "prepend") {
@@ -673,22 +535,19 @@
     const b = document.createElement("div");
     b.className = "gm-ctx";
     b.hidden = true;
-    b.innerHTML = `<span class="icon">sports_esports</span><span class="t"></span><button type="button">Back to Games</button>`;
-    b.querySelector("button").onclick = () => Studio.show("games-view");
+    b.innerHTML = `<span class="icon">sports_esports</span><span class="t"></span><button type="button">Use desktop profile</button>`;
+    b.querySelector("button").onclick = () => { if (profiles) invoke("activate_profile", { index: profiles.active }).catch(() => {}); };
     target[where](b);
     banners.push(b);
   }
   function placeBanners() {
-    addBanner(document.querySelector("#remap-view .side"));
     for (const id of ["trackpad-view", "tuning-view", "gyro-view", "haptics-view"]) addBanner(document.querySelector(`#${id} .feature-page`) ?? document.getElementById(id));
   }
   function paintBanners() {
     const g = profiles?.game;
     for (const b of banners) {
       b.hidden = !g;
-      if (g) b.querySelector(".t").textContent = g.overlay
-        ? `In game: ${g.game_name} · ${g.preset_name}. Changes here save to your profile; the game changes from Games apply on top.`
-        : `Editing: ${g.game_name} · Preset "${g.preset_name}"`;
+      if (g) b.querySelector(".t").textContent = `Game: ${g.game_name}${g.preset_id ? ` · ${g.preset_name}` : ""}. Changes here are for this game only.`;
     }
   }
 

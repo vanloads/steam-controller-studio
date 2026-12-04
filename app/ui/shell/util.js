@@ -78,8 +78,8 @@
   };
   const keepLaunches = (box) => !!box?.querySelector("[data-keep-launches]")?.checked;
 
-  // The "Saving to profile X" / "Saving to game · preset" line of a page whose settings are per
-  // profile. onSwitch() runs when the settings in use changed (another profile or game preset): the
+  // The "Saving to profile X" / "Saving to game X" line of a page whose settings are per setup.
+  // onSwitch() runs when the settings in use changed (another profile or game setup): the
   // page drops a pending save and loads again. onView(view) runs for every profile view shown.
   const profileScope = (el, onSwitch, onView) => {
     let key = null; // active profile | game | preset
@@ -89,9 +89,9 @@
       key = k;
       const p = v.profiles?.[v.active];
       if (p) {
-        const g = v.game?.overlay ? null : v.game; // a game's full preset (Games page); in-game changes save to the profile
-        el.innerHTML = g ? "Saving to <b></b>" : "Saving to profile <b></b>";
-        el.querySelector("b").textContent = g ? `${g.game_name} · ${g.preset_name}` : p.name;
+        const g = v.game; // a game's setup is in use: edits go there
+        el.innerHTML = g ? "Saving to game <b></b>" : "Saving to profile <b></b>";
+        el.querySelector("b").textContent = g ? `${g.game_name}${g.preset_id ? ` · ${g.preset_name}` : ""}` : p.name;
         onView?.(v);
       }
       if (switched) onSwitch();

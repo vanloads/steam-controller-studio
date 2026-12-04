@@ -38,7 +38,7 @@
           <small id="game-scope-hint"></small>
         </div>
         <button class="primary" id="game-back" hidden><span class="icon">sports_esports</span>Back to game</button>
-        <button id="game-done" hidden>Done</button>
+        <button id="game-done" hidden>Use desktop profile</button>
       </div>
       <div class="view3d" id="view3d">
         <div class="view3d-loading">Loading the 3D controller…</div>
@@ -57,7 +57,6 @@
           <div class="game-targets" id="game-targets" hidden></div>
           <div class="prompt-actions">
             <button class="primary" id="remap-btn">Remap a button</button>
-            <button id="game-reset" hidden>Reset to profile</button>
             <button class="ghost" id="cancel-btn" hidden>Cancel</button>
           </div>
         </div>
@@ -87,14 +86,16 @@
       </label>
       <label class="switch">
         <input type="checkbox" id="pad-output">
-        <span>Virtual controller for games (this profile)</span>
+        <span>Virtual controller for games</span>
+      </label>
+      <label class="pad-choice" id="pad-choice-row" hidden>Controller games see
+        <select id="pad-choice">
+          <option value="auto">Automatic (recommended)</option>
+          <option value="steam">Steam controller</option>
+          <option value="xbox">Xbox controller</option>
+        </select>
       </label>
       <div class="pad-status" id="pad-status"></div>
-      <div class="game-key" id="game-key" hidden>
-        <p><span class="game-swatch"></span>Tinted on the model and marked <b>This game</b>: changed for this game only.
-          Chords stay the profile's.</p>
-        <button id="game-reset-all">Reset all for this game</button>
-      </div>
       <ul class="bindings" id="bindings"></ul>
       <p class="empty" id="bindings-empty">No remaps yet. Click <b>Remap a button</b>, press the button you want to change, then press what it should act as.</p>
       <p class="note">

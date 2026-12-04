@@ -143,12 +143,11 @@
     const p = view.profiles[view.active];
     const g = view.game;
     pill.querySelector(".prof-pill-name").textContent = g ? `Game: ${g.game_name}` : `Profile: ${p.name}`;
-    pill.title = g ? `Game mode: ${g.game_name}, ${g.preset_name}. Click to see your games.` : `Profile in use: ${p.name}. Click to see all profiles.`;
+    pill.title = g ? `Game: ${g.game_name}${g.preset_id ? `, ${g.preset_name}` : ""}. Click to see your games.` : `Profile in use: ${p.name}. Click to see all profiles.`;
     pill.onclick = () => Studio.show(g ? "games-view" : "profiles-view");
     pill.querySelector(".prof-dot").style.background = p.color ? hex(p.color) : "";
-    const full = g && !g.overlay; // a game's full preset is open: edits go there
-    sideLine.innerHTML = full ? "Saving to <b></b>" : "Saving to profile <b></b>";
-    sideLine.querySelector("b").textContent = full ? `${g.game_name} · ${g.preset_name}` : p.name;
+    sideLine.innerHTML = g ? "Saving to game <b></b>" : "Saving to profile <b></b>";
+    sideLine.querySelector("b").textContent = g ? `${g.game_name}${g.preset_id ? ` · ${g.preset_name}` : ""}` : p.name;
     $("profiles-keys").innerHTML = view.profiles
       .map((q, i) => `<kbd>Steam</kbd> + <kbd>${ARROW_SIGNS[i]}</kbd> ${escapeHtml(q.name)}`)
       .join("&nbsp;&nbsp;·&nbsp;&nbsp;");

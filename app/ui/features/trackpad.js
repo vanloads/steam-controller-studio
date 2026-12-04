@@ -82,7 +82,7 @@
       <p class="prof-saving" id="tp-profile"></p>
       <div class="card">
         <p class="tp-help">Choose what each trackpad does. Mouse, scroll and keys work on your PC.
-        In games, Games > In games turns the pads into sticks on the virtual controller. While a pad is set to
+        In a game's setup a pad can also be a stick on the virtual controller (Joystick). While a pad is set to
         anything but "Off", the controller's own built-in mouse is switched off so the two don't fight.
         Changes are saved straight away.</p>
         <div id="tp-status" class="tp-status"></div>
@@ -223,7 +223,7 @@
   const STEADY = check("steady_click", "Hold the pointer still while clicking, so clicks land where you aimed");
   const LIFT = check("lift_guard", "Ignore the slide when you lift your thumb (slow moves wait 20 ms)");
 
-  // The sliders and switches of a mode (shared with Games > In games, so both pages offer the same).
+  // The sliders and switches of a mode.
   function tuning(p) {
     switch (p.mode) {
       case "mouse":
@@ -344,9 +344,8 @@
       <div class="seg tp-modes">${MODES.filter(([m]) => m !== "joystick" || inGame || p.mode === m)
         .map(([m, n]) => `<button data-mode="${m}" class="${p.mode === m ? "on" : ""}">${n}</button>`).join("")}</div>
       <p class="tp-help">${p.mode === "joystick" && !inGame
-        ? "Joystick only works in games: set it under Games > In games. In this desktop profile the pad does nothing."
+        ? "Joystick only works in a game's setup (Games page, Edit controls). In this desktop profile the pad does nothing."
         : MODE_HELP[p.mode]}</p>
-      ${overlayGame ? `<p class="tp-help"><b>${esc(overlayGame)} is in front:</b> the pad changes from Games > In games apply on top of this right now.</p>` : ""}
       <div class="tp-body">
         <div class="tp-preview">${previewSvg({ ...p, side })}</div>
         <div class="tp-settings">${modeSettings(p, side)}</div>
@@ -540,10 +539,8 @@
   }, 50);
 
   // ---------- profile: settings are saved per profile ----------
-  // Joystick is offered while a game's full preset is open (inGame); in a game with the profile + game
-  // changes (overlayGame), edits here save to the profile and the Games page's pad changes apply on top.
+  // Joystick is offered while a game's setup is in use (inGame); desktop profiles don't run it.
   let inGame = false;
-  let overlayGame = null;
   Studio.profileScope($("tp-profile"), async () => {
     saver.cancel();
     if (capture) endCapture();
@@ -555,8 +552,7 @@
       status(String(err), "err");
     }
   }, (v) => {
-    overlayGame = v.game?.overlay ? v.game.game_name : null;
-    inGame = !!v.game && !v.game.overlay;
+    inGame = !!v.game;
   });
 
   async function onShow() {
