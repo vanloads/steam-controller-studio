@@ -5,7 +5,8 @@
 // Loaded by boot.js when the window is first shown (not at a tray start).
 // API on window.Controller3D (classic scripts can use it once "controller3d-ready" fires; the
 // capture tools and the demo reel script it too):
-//   update(states)  states: { [buttonId]: { pressed, touched, selected, actsAs, bound, label } }
+//   update(states)  states: { [buttonId]: { pressed, touched, selected, actsAs, bound, game, label } }
+//                   game: changed for the game the Controller page is scoped to (a steady tint + glow)
 //   axes(a)         a: { lx, ly, rx, ry, lt, rt, lpx, lpy, rpx, rpy (pad fingers), lpz, rpz (pad pressure 0..1) } in -1..1 / 0..1, tilts the sticks, pulls triggers
 //   onPick          set to fn(buttonId) for clicks on a button (D-pad: the arm under the cursor)
 //   view(name)      "front" | "back" | "top": turns the model to that view
@@ -69,12 +70,15 @@ const store = {
 const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 // Highlight colours come from the theme roles (theme.js): SteamOS light/Steam blue + green, or
 // Material primary purple, tertiary pink, success green.
-const COLOR = { pressed: new THREE.Color(), selected: new THREE.Color(), actsAs: new THREE.Color(), touched: new THREE.Color(), wisp: new THREE.Color() };
+const COLOR = { pressed: new THREE.Color(), selected: new THREE.Color(), actsAs: new THREE.Color(), touched: new THREE.Color(), wisp: new THREE.Color(), game: new THREE.Color() };
 function themeColors() {
   COLOR.pressed.set(css("--md-tertiary") || "#efb8c8");
   COLOR.selected.set(css("--md-primary") || "#d0bcff");
   COLOR.actsAs.set(css("--md-success") || "#8fd8a6");
   COLOR.touched.set(css("--md-secondary") || "#ccc2dc");
+  // Changed for this game (a steady tint; actsAs, the same role, only shows while a button is
+  // held). The list and the banner use it too (--game-accent in style.css).
+  COLOR.game.set(css("--md-success") || "#8fd8a6");
   COLOR.wisp.set(css("--md-primary") || "#d0bcff").lerp(new THREE.Color(css("--md-tertiary") || "#efb8c8"), 0.5).lerp(new THREE.Color(0xffffff), 0.2);
 }
 themeColors();
@@ -360,6 +364,7 @@ function look(st, hover, base) {
   if (any("actsAs")) return { c: COLOR.actsAs, amt: 0.38, glow: 0.1 };
   if (any("touched") || st.slice(1).some((s) => s.pressed)) return { c: COLOR.touched, amt: 0.3, glow: 0.05 };
   if (hover) return { c: hoverOf(base, tmpHover), amt: 1, glow: 0 };
+  if (any("game")) return { c: COLOR.game, amt: 0.55, glow: 0.2 };
   return null;
 }
 

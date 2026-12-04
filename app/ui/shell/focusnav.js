@@ -3,8 +3,10 @@
 // the controller itself drives it: D-pad moves, A activates, B goes back to the menu, LB / RB step
 // through a page's sub-pages (the tabs in the top bar, see core.js). That part is
 // opt-in (Settings), because on the Controller page your presses are meant to light up the 3D model,
-// not click things. While the Studio is in front of a game to remap it (Steam + Y, gameremap.js)
-// it is on whatever the setting says (`force`), and a page may take B for itself (`onBack`).
+// not click things. While the Controller page is scoped to a game (Steam + Y in a game, or the
+// Games page; remap.js) it is on whatever the setting says (`force`), LB / RB stay put so the page
+// isn't left by accident, and the page may take B for itself (`onBack`). A remap prompt marked
+// `.navigable` (picking a target from a list) can be navigated; other active prompts can't.
 // Works in both looks; the Steam-style focus ring itself lives in steam.css.
 (() => {
   const KEY = "studio.padnav";
@@ -58,7 +60,7 @@
     const dir = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" }[e.key];
     if (!dir || e.altKey || e.ctrlKey || e.metaKey || ownsArrows(e.target)) return;
     // Remap's "press a key" step listens for arrows as targets.
-    if (document.querySelector(".prompt.active")) return;
+    if (document.querySelector(".prompt.active:not(.navigable)")) return;
     e.preventDefault();
     move(dir);
   });
@@ -76,7 +78,7 @@
     if (!padNav && !forced) return; // the usual case: nothing more to do for a controller report
     const fresh = held.filter((b) => !was.includes(b));
     // Only while the Studio is in front, and never during a remap (presses are the input there).
-    if (!fresh.length || !document.hasFocus() || document.querySelector(".prompt.active")) return;
+    if (!fresh.length || !document.hasFocus() || document.querySelector(".prompt.active:not(.navigable)")) return;
     for (const b of fresh) {
       const cur = document.activeElement;
       if (PAD[b]) {
@@ -86,7 +88,7 @@
           cur.dispatchEvent(new Event("input", { bubbles: true }));
           cur.dispatchEvent(new Event("change", { bubbles: true }));
         } else move(PAD[b]);
-      } else if (b === "Lb" || b === "Rb") {
+      } else if ((b === "Lb" || b === "Rb") && !forced) {
         Studio.cycleSub(b === "Rb" ? 1 : -1);
       } else if (b === "A" && cur && cur !== document.body) {
         cur.click();
