@@ -9,8 +9,9 @@
 //!
 //! While a game is on with its own button remaps (`games::GameOverrides::bindings`), the store
 //! also holds them as the *game layer* ([`BindingStore::set_game_layer`]). The engine runs
-//! [`BindingStore::effective`] (the file's bindings with the game's on top); the file, the
-//! Controller page and every edit here keep working on the profile's own bindings only.
+//! [`BindingStore::effective`] (the file's bindings with the game's on top); the file and every
+//! edit here work on the profile's own bindings only. The Controller page in game scope passes
+//! a game to `set_action` / `remove_action`, which sends the edit to that game's remaps instead.
 
 use super::actions::{self, ActionSet, Activator, ButtonBinding, Chord};
 use crate::reader::PcOutput;
@@ -98,15 +99,17 @@ pub fn get_actions(store: Store) -> ActionSet {
 }
 
 /// Saves a button's activators on one layer (replacing what it had there). An empty
-/// activator list removes the binding.
+/// activator list removes the binding. `game`: the page is scoped to that game, so the change is
+/// that game's only (see `games::buttons`); the answer is then what the buttons do in the game.
 #[tauri::command]
-pub fn set_action(store: Store, binding: ButtonBinding) -> Result<ActionSet, String> {
-    edit(store, |s| s.set_button(binding))
+pub async fn set_action(app: AppHandle, binding: ButtonBinding, game: Option<String>) -> Result<ActionSet, String> {
+    super::games::edit_from_page(&app, game, super::games::ButtonEdit::Set(binding)).await
 }
 
+/// Removes a button's binding on one layer (with `game`: that game's, back to the profile's).
 #[tauri::command]
-pub fn remove_action(store: Store, from: String, layer: u8) -> Result<ActionSet, String> {
-    edit(store, |s| s.remove_button(&from, layer))
+pub async fn remove_action(app: AppHandle, from: String, layer: u8, game: Option<String>) -> Result<ActionSet, String> {
+    super::games::edit_from_page(&app, game, super::games::ButtonEdit::Remove { from, layer }).await
 }
 
 /// Saves a chord (replacing one with the same buttons on the same layer).

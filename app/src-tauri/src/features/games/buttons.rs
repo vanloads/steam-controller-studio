@@ -1,5 +1,9 @@
-//! A game's own button remaps: the "Game buttons" page, opened from a game with Steam + Y
-//! (`features::ingame`) or from the Games page.
+//! A game's own button remaps: the Controller page in *game scope*, opened from a game with
+//! Steam + Y (`features::ingame`) or from the game's card on the Games page.
+//!
+//! The page's remap commands (`remap::set_action`, `remap::remove_action`) take an optional
+//! game; [`Games::apply_edit`] sends the edit to that game's remaps when it is given, else to the
+//! profile's bindings as always.
 //!
 //! They live in the game changes (`GameOverrides::bindings`) of the game's own overlay preset,
 //! which is made (and picked) the first time a button is changed for that game: a copy of the
@@ -12,12 +16,13 @@
 use super::*;
 use crate::features::actions::{ActionSet, ButtonBinding};
 use crate::features::remap::BindingStore;
+use std::sync::Mutex;
 
 /// Name of the preset made the first time a game's buttons are changed.
 pub const BUTTONS_PRESET: &str = "This game's buttons";
 const FULL_PRESET: &str = "This game uses a full copy of a profile. Change its buttons on the Controller page while it is on.";
 
-/// What the Game buttons page shows.
+/// What the Controller page shows in game scope.
 #[derive(Debug, Clone, Serialize)]
 pub struct GameButtons {
     pub game_id: String,
@@ -34,6 +39,17 @@ pub struct GameButtons {
     pub profile_actions: ActionSet,
     /// This game's own remaps.
     pub bindings: Vec<ButtonBinding>,
+    /// What the buttons do in this game: the profile's bindings with the game's on top.
+    pub merged: ActionSet,
+}
+
+/// One button edit from the Controller page.
+#[derive(Debug, Clone)]
+pub enum ButtonEdit {
+    /// Saves a button's activators on one layer (empty = remove / back to the profile's).
+    Set(ButtonBinding),
+    /// Removes a button's binding on one layer (in a game: back to the profile's).
+    Remove { from: String, layer: u8 },
 }
 
 impl Games {
@@ -99,6 +115,47 @@ impl Games {
         };
         Ok((game.clone(), meta, bindings))
     }
+
+    /// True when a game has nothing to reset (no preset made yet and no app-wide remaps), so a
+    /// reset doesn't make one.
+    fn nothing_to_reset(&self, game: &str) -> bool {
+        self.buttons_of(game).is_ok_and(|(_, meta, b)| meta.is_none() && b.is_empty())
+    }
+
+    /// Where an edit from the Controller page goes: with `game` (the page is scoped to that game)
+    /// into the game's own remaps, else into the profile's bindings in `store`. The other one is
+    /// never touched. Returns true when the game's remaps changed.
+    pub fn apply_edit(&self, store: &Mutex<BindingStore>, game: Option<&str>, edit: ButtonEdit) -> Result<bool, String> {
+        let Some(game) = game else {
+            let mut s = store.lock().unwrap();
+            let r = match edit {
+                ButtonEdit::Set(b) => s.set_button(b),
+                ButtonEdit::Remove { from, layer } => s.remove_button(&from, layer),
+            };
+            return r.map(|()| false).map_err(|e| format!("{e:#}"));
+        };
+        match edit {
+            ButtonEdit::Set(b) => self.edit_buttons(game, |o| o.set_binding(b))?,
+            ButtonEdit::Remove { .. } if self.nothing_to_reset(game) => return Ok(false),
+            ButtonEdit::Remove { from, layer } => self.edit_buttons(game, |o| {
+                o.reset_binding(&from, layer);
+                Ok(())
+            })?,
+        }
+        Ok(true)
+    }
+
+    /// Every button of a game back to what the profile does (the game's other changes stay).
+    pub fn reset_buttons(&self, game: &str) -> Result<bool, String> {
+        if self.nothing_to_reset(game) {
+            return Ok(false);
+        }
+        self.edit_buttons(game, |o| {
+            o.bindings.clear();
+            Ok(())
+        })?;
+        Ok(true)
+    }
 }
 
 fn buttons_view(app: &AppHandle, game_id: &str) -> Result<GameButtons, String> {
@@ -121,18 +178,24 @@ fn buttons_view(app: &AppHandle, game_id: &str) -> Result<GameButtons, String> {
         preset_id: meta.as_ref().map(|m| m.id.clone()),
         preset_name: meta.map(|m| m.name),
         full,
+        merged: profile_actions.layered(&bindings),
         profile,
         profile_actions,
         bindings,
     })
 }
 
-/// After an edit: the game is put in use again if it is on (so the engine gets the new layer),
-/// the Games page hears of it, and the page gets its new view.
-async fn edited(app: &AppHandle, game: &str, r: Result<(), String>) -> Result<GameButtons, String> {
-    r?;
-    refreshed(app, Some(game)).await?;
-    buttons_view(app, game)
+/// An edit from the Controller page (see [`Games::apply_edit`]). Answers with what the page
+/// shows next: the profile's bindings, or in a game the merged set. A changed game is put in use
+/// again if it is on (so the engine gets the new layer) and the Games page hears of it.
+pub async fn edit_from_page(app: &AppHandle, game: Option<String>, edit: ButtonEdit) -> Result<ActionSet, String> {
+    let store = app.state::<Mutex<BindingStore>>();
+    let changed = app.state::<Games>().apply_edit(&store, game.as_deref(), edit)?;
+    let Some(game) = game else { return Ok(store.lock().unwrap().actions().clone()) };
+    if changed {
+        refreshed(app, Some(&game)).await?;
+    }
+    Ok(buttons_view(app, &game)?.merged)
 }
 
 // ---------- Commands ----------
@@ -142,41 +205,11 @@ pub fn get_game_buttons(app: AppHandle, game: String) -> Result<GameButtons, Str
     buttons_view(&app, &game)
 }
 
-/// Sets what one button does in this game only (empty activators = back to the profile's).
-#[tauri::command]
-pub async fn set_game_button(app: AppHandle, game: String, binding: ButtonBinding) -> Result<GameButtons, String> {
-    let r = app.state::<Games>().edit_buttons(&game, |o| o.set_binding(binding));
-    edited(&app, &game, r).await
-}
-
-/// True when a game has nothing to reset (no preset made yet and no app-wide remaps), so a
-/// reset doesn't make one.
-fn nothing_to_reset(app: &AppHandle, game: &str) -> bool {
-    app.state::<Games>().buttons_of(game).is_ok_and(|(_, meta, b)| meta.is_none() && b.is_empty())
-}
-
-/// One button back to what the profile does.
-#[tauri::command]
-pub async fn reset_game_button(app: AppHandle, game: String, from: String, layer: u8) -> Result<GameButtons, String> {
-    if nothing_to_reset(&app, &game) {
-        return buttons_view(&app, &game);
-    }
-    let r = app.state::<Games>().edit_buttons(&game, |o| {
-        o.reset_binding(&from, layer);
-        Ok(())
-    });
-    edited(&app, &game, r).await
-}
-
-/// Every button back to what the profile does (the game's other changes stay).
+/// "Reset all for this game": every button back to what the profile does.
 #[tauri::command]
 pub async fn reset_game_buttons(app: AppHandle, game: String) -> Result<GameButtons, String> {
-    if nothing_to_reset(&app, &game) {
-        return buttons_view(&app, &game);
+    if app.state::<Games>().reset_buttons(&game)? {
+        refreshed(&app, Some(&game)).await?;
     }
-    let r = app.state::<Games>().edit_buttons(&game, |o| {
-        o.bindings.clear();
-        Ok(())
-    });
-    edited(&app, &game, r).await
+    buttons_view(&app, &game)
 }

@@ -558,3 +558,56 @@ fn shared_presets_with_button_remaps_lose_launches_unless_kept() {
     assert_eq!(o.bindings, vec![press("A", "Key:Space")], "R4 is left to the profile");
     let _ = std::fs::remove_dir_all(&d);
 }
+
+#[test]
+fn controller_page_edits_go_to_the_game_only_when_scoped() {
+    use crate::features::remap::BindingStore;
+    use std::sync::Mutex;
+    let d = crate::store::test_dir("games-buttons-scope");
+    let g = games_at(&d);
+    g.lib.update(|l| l.games.push(Game { id: "g1".into(), name: "Toy Shire".into(), ..Default::default() }));
+    let store = Mutex::new(BindingStore::load(d.join("bindings.json")).unwrap());
+    let profile = |s: &Mutex<BindingStore>| s.lock().unwrap().actions().clone();
+    let game = |g: &Games| g.buttons_of("g1").unwrap().2;
+
+    // Not scoped: the profile's bindings, the game is left alone (no preset made).
+    assert!(!g.apply_edit(&store, None, ButtonEdit::Set(press("A", "Key:Space"))).unwrap());
+    assert_eq!(profile(&store).bindings, vec![press("A", "Key:Space")]);
+    assert!(g.lib.get().game("g1").unwrap().presets.is_empty());
+
+    // Scoped: the game's own remaps; the profile (and its file) are unchanged.
+    assert!(g.apply_edit(&store, Some("g1"), ButtonEdit::Set(press("A", "Key:KeyF"))).unwrap());
+    assert!(g.apply_edit(&store, Some("g1"), ButtonEdit::Set(press("B", "X"))).unwrap());
+    assert_eq!(game(&g), vec![press("A", "Key:KeyF"), press("B", "X")]);
+    assert_eq!(profile(&store).bindings, vec![press("A", "Key:Space")]);
+    assert_eq!(BindingStore::load(d.join("bindings.json")).unwrap().actions(), &profile(&store));
+    // What the game runs: its own on top of the profile's.
+    let merged = profile(&store).layered(&game(&g));
+    assert_eq!(merged.binding("A", 0), Some(&press("A", "Key:KeyF")));
+
+    // A scoped remove puts the game's button back to the profile's; the profile keeps its own.
+    assert!(g.apply_edit(&store, Some("g1"), ButtonEdit::Remove { from: "A".into(), layer: 0 }).unwrap());
+    assert_eq!(game(&g), vec![press("B", "X")]);
+    assert_eq!(profile(&store).bindings, vec![press("A", "Key:Space")]);
+    // An unscoped remove is the profile's, the game keeps its own.
+    g.apply_edit(&store, None, ButtonEdit::Remove { from: "A".into(), layer: 0 }).unwrap();
+    assert!(profile(&store).bindings.is_empty());
+    assert_eq!(game(&g), vec![press("B", "X")]);
+
+    // Reset all: the game's remaps go, the profile is untouched.
+    g.apply_edit(&store, None, ButtonEdit::Set(press("Y", "Key:KeyQ"))).unwrap();
+    assert!(g.reset_buttons("g1").unwrap());
+    assert!(game(&g).is_empty());
+    assert_eq!(profile(&store).bindings, vec![press("Y", "Key:KeyQ")]);
+
+    // Nothing to reset in a game with no preset yet: nothing is made.
+    g.lib.update(|l| l.games.push(Game { id: "g2".into(), name: "Quiet Game".into(), ..Default::default() }));
+    assert!(!g.apply_edit(&store, Some("g2"), ButtonEdit::Remove { from: "A".into(), layer: 0 }).unwrap());
+    assert!(!g.reset_buttons("g2").unwrap());
+    assert!(g.lib.get().game("g2").unwrap().presets.is_empty());
+    // Bad bindings and unknown games are refused, in either scope.
+    assert!(g.apply_edit(&store, Some("g1"), ButtonEdit::Set(press("A", "Key:Nope"))).is_err());
+    assert!(g.apply_edit(&store, None, ButtonEdit::Set(press("A", "Key:Nope"))).is_err());
+    assert!(g.apply_edit(&store, Some("unknown"), ButtonEdit::Set(press("A", "X"))).is_err());
+    let _ = std::fs::remove_dir_all(&d);
+}
