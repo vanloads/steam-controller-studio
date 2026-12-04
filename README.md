@@ -51,10 +51,12 @@ remove names, serial numbers and tokens from logs before pasting them anywhere.
 - **Game mode:** the virtual controller in games (trackpads as sticks), mouse and keyboard on the
   desktop, switched by the game folders you choose or with Steam + View; per-game presets.
 - **Remap from inside a game:** in Game mode, press **Steam + Y** and the Studio comes to the front
-  on that game's buttons. Press the button you want to change, pick what it should do with the D-pad
-  and A, then press Steam + Y again to go back. The change is for that game only: your profile stays
-  as it is, and buttons you don't change keep the profile's remap. The game gets no input while the
-  Studio is in front, and games in exclusive fullscreen minimise until you go back.
+  on the 3D Controller page, set to that game. Press the button you want to change (or click it on
+  the model), pick what it should do with the D-pad and A, then press Steam + Y again to go back.
+  The change is for that game only: your profile stays as it is, buttons you don't change keep the
+  profile's remap, and the game's own changes are tinted on the model. "Edit this game's buttons" on
+  a game's card opens the same view. The game gets no input while the Studio is in front, and games
+  in exclusive fullscreen minimise until you go back.
 - **Trackpads:** mouse, scroll, D-pad, key-grid and joystick modes, with pressure-based clicks.
 - **Haptics:** Steam-style clicks and ticks (a "Stock" preset), adjustable per pad.
 - **Haptic audio (experimental):** play your own sound clips through the two grip motors. An
