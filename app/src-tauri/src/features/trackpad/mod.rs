@@ -771,6 +771,25 @@ mod tests {
         assert_eq!(apply_override(&profile.left, &PadOverride::default()), profile.left);
         let m = apply_override(&profile.left, &PadOverride { mode: Some(Mode::Mouse), press: "Mouse:Right".into(), ..Default::default() });
         assert_eq!((m.mode, m.press.as_deref()), (Mode::Mouse, Some("Mouse:Right")));
+        // A game can set every Trackpads-page setting; the ones it leaves unset stay the profile's.
+        let m = apply_override(&profile.right, &PadOverride {
+            mode: Some(Mode::Mouse),
+            press: "Mouse:Left".into(),
+            trackball: Some(false),
+            steady_click: Some(false),
+            click_pressure: Some(ClickPressure::Light),
+            acceleration: Some(9.0),
+            ..Default::default()
+        });
+        assert_eq!((m.trackball, m.steady_click, m.click_pressure), (false, false, ClickPressure::Light));
+        assert_eq!((m.sensitivity, m.acceleration), (0.8, 1.0), "unset kept, out of range clamped");
+        let s = apply_override(&profile.left, &PadOverride { mode: Some(Mode::Scroll), scroll_speed: Some(2.0), invert_scroll: Some(true), ..Default::default() });
+        assert_eq!((s.circular, s.scroll_speed, s.invert_scroll), (true, 2.0, true));
+        let j = apply_override(&profile.right, &PadOverride { mode: Some(Mode::Joystick), stick_style: StickStyle::Camera, camera_glide: Some(0.0), ..Default::default() });
+        assert_eq!(j.camera_glide, 0.0, "Keeps turning after you lift, set per game");
+        // Old files without the new fields still load.
+        let old: PadOverride = serde_json::from_str(r#"{"mode":"joystick","stick":"right","camera_glide":0.3}"#).unwrap();
+        assert_eq!((old.camera_glide, old.trackball, old.sensitivity), (Some(0.3), None, None));
     }
 
     #[test]

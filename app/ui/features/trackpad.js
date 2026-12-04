@@ -220,22 +220,46 @@
     </svg>`;
   }
 
-  function modeSettings(p, side) {
+  const STEADY = check("steady_click", "Hold the pointer still while clicking, so clicks land where you aimed");
+
+  // The sliders and switches of a mode (shared with Games > In games, so both pages offer the same).
+  function tuning(p) {
     switch (p.mode) {
       case "mouse":
         return `
           ${range("sensitivity", "Speed", 0.1, 5, 0.1, "x")}
           ${range("acceleration", "Faster when you swipe quickly", 0, 1, 0.05, "pct")}
           ${check("trackball", "Keep gliding after a flick (like a trackball)")}
-          ${p.trackball ? range("friction", "How quickly the glide slows down", 0, 1, 0.05, "pct") : ""}
-          ${pressPicker(p, side)}
-          ${CLICK_PRESSURE}
-          ${check("steady_click", "Hold the pointer still while clicking, so clicks land where you aimed")}`;
+          ${p.trackball ? range("friction", "How quickly the glide slows down", 0, 1, 0.05, "pct") : ""}`;
       case "scroll":
         return `
           ${range("scroll_speed", "Scroll speed", 0.25, 4, 0.25, "x")}
           ${check("circular", "Scroll by drawing circles (clockwise scrolls down)")}
-          ${check("invert_scroll", "Reverse the direction")}
+          ${check("invert_scroll", "Reverse the direction")}`;
+      case "joystick":
+        return p.stick_style === "camera"
+          ? `${range("camera_speed", "Speed", 0.1, 5, 0.1, "x")}
+             ${range("camera_glide", "Keeps turning after you lift", 0, 1, 0.05, "pct")}
+             ${range("camera_min", "Smallest tilt while moving", 0, 0.5, 0.01, "pct")}`
+          : `${range("stick_inner", "Middle area that does nothing", 0, 0.5, 0.01, "pct")}
+             ${range("stick_outer", "Fully pushed from", 0.4, 1, 0.01, "pct")}`;
+      default:
+        return "";
+    }
+  }
+  Studio.trackpadTuning = { tuning, STEADY, CLICK_PRESSURE, FORMATS };
+
+  function modeSettings(p, side) {
+    switch (p.mode) {
+      case "mouse":
+        return `
+          ${tuning(p)}
+          ${pressPicker(p, side)}
+          ${CLICK_PRESSURE}
+          ${STEADY}`;
+      case "scroll":
+        return `
+          ${tuning(p)}
           ${pressPicker(p, side)}
           ${CLICK_PRESSURE}`;
       case "dpad":
@@ -290,12 +314,7 @@
       <p class="tp-help">${camera
         ? "Swipe to turn: the faster you swipe, the further the stick tilts. It eases back to the middle when you stop. Good for third-person cameras."
         : "Where your thumb is on the pad is where the stick points. Lift your thumb and the stick goes back to the middle."}</p>
-      ${camera
-        ? `${range("camera_speed", "Speed", 0.1, 5, 0.1, "x")}
-           ${range("camera_glide", "Keeps turning after you lift", 0, 1, 0.05, "pct")}
-           ${range("camera_min", "Smallest tilt while moving", 0, 0.5, 0.01, "pct")}`
-        : `${range("stick_inner", "Middle area that does nothing", 0, 0.5, 0.01, "pct")}
-           ${range("stick_outer", "Fully pushed from", 0.4, 1, 0.01, "pct")}`}
+      ${tuning(p)}
       ${pressSelect(side, "stick_press", "data-stickpress", STICK_PRESS, cur, cur.startsWith("Key:") || cur.startsWith("Mouse:"))}
       ${CLICK_PRESSURE}`;
   }

@@ -31,6 +31,10 @@ impl GameOverrides {
             fix(&mut p.camera_speed, 0.1, 5.0);
             fix(&mut p.camera_glide, 0.0, 1.0);
             fix(&mut p.camera_min, 0.0, 0.5);
+            fix(&mut p.sensitivity, 0.1, 5.0);
+            fix(&mut p.acceleration, 0.0, 1.0);
+            fix(&mut p.friction, 0.0, 1.0);
+            fix(&mut p.scroll_speed, 0.25, 4.0);
         }
         self
     }

@@ -244,6 +244,16 @@ pub struct PadOverride {
     pub camera_speed: Option<f32>,
     pub camera_glide: Option<f32>,
     pub camera_min: Option<f32>,
+    /// The rest of the Trackpads page's settings for this pad; None = the profile pad's own value.
+    pub sensitivity: Option<f32>,
+    pub acceleration: Option<f32>,
+    pub trackball: Option<bool>,
+    pub friction: Option<f32>,
+    pub steady_click: Option<bool>,
+    pub click_pressure: Option<ClickPressure>,
+    pub scroll_speed: Option<f32>,
+    pub circular: Option<bool>,
+    pub invert_scroll: Option<bool>,
 }
 
 /// The profile's pad with a game's change on top (pure).
@@ -263,6 +273,19 @@ pub fn apply_override(pad: &PadSettings, o: &PadOverride) -> PadSettings {
         set(&mut p.camera_min, o.camera_min);
     } else if press.is_empty() || Target::parse(&press).is_some() {
         p.press = Some(press);
+    }
+    let set = |v: &mut f32, x: Option<f32>| if let Some(x) = x { *v = x };
+    set(&mut p.sensitivity, o.sensitivity);
+    set(&mut p.acceleration, o.acceleration);
+    set(&mut p.friction, o.friction);
+    set(&mut p.scroll_speed, o.scroll_speed);
+    let flag = |v: &mut bool, x: Option<bool>| if let Some(x) = x { *v = x };
+    flag(&mut p.trackball, o.trackball);
+    flag(&mut p.steady_click, o.steady_click);
+    flag(&mut p.circular, o.circular);
+    flag(&mut p.invert_scroll, o.invert_scroll);
+    if let Some(c) = o.click_pressure {
+        p.click_pressure = c;
     }
     p.sanitized()
 }

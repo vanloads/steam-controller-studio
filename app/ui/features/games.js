@@ -59,6 +59,7 @@
   .gm-ov-row { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); align-items: center; }
   .gm-ov-row label { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); min-width: 0; font-size: var(--fs-md); }
   .gm-ov-row select { width: auto; max-width: 100%; min-width: 0; }
+  .gm-ov-tune { margin-top: var(--sp-2); }
   .gm-ov-pads { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--sp-3); }
   .gm-si { display: grid; gap: var(--sp-2); padding: var(--sp-3); border-radius: var(--r-chip); background: var(--tag-bg); }
   .gm-si p { margin: 0; overflow-wrap: anywhere; }
@@ -220,8 +221,28 @@
   ];
   const opts = (list, cur) => list.map(([v, n]) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(n)}</option>`).join("");
 
+  // A pad's sliders and switches (the Trackpads page's own, `Studio.trackpadTuning`). A value the game
+  // doesn't set comes from the profile's pad, as in the app (else the default).
+  const TUNE_DEFAULTS = {
+    sensitivity: 1, acceleration: 0, trackball: false, friction: 0.5, steady_click: true, click_pressure: "medium",
+    scroll_speed: 1, circular: false, invert_scroll: false,
+    stick_inner: 0.12, stick_outer: 0.75, camera_speed: 1, camera_glide: 0.3, camera_min: 0.15,
+  };
+  let profilePads = null;
+
   /** Draws the game changes `o` into `box`; `save(newO)` is called after every change. */
   function ovEditor(box, o, save) {
+    const T = Studio.trackpadTuning;
+    const eff = (side) => {
+      const p = o[side];
+      const e = { mode: p.mode, stick_style: p.stick_style };
+      for (const k of Object.keys(TUNE_DEFAULTS)) e[k] = p[k] ?? profilePads?.[side]?.[k] ?? TUNE_DEFAULTS[k];
+      return e;
+    };
+    const tune = (side, mode) =>
+      T && mode && mode !== "off"
+        ? `<div class="tp-settings gm-ov-tune">${T.tuning(eff(side))}${mode === "mouse" ? T.STEADY : ""}${T.CLICK_PRESSURE}</div>`
+        : "";
     const pad = (side) => {
       const p = o[side];
       const mode = p.mode ?? "";
@@ -236,6 +257,7 @@
           <label>Style <select data-ov="style">${opts([["absolute", "Absolute (thumb position)"], ["camera", "Camera (swipe speed)"]], p.stick_style)}</select></label>
         </div>` : ""}
         ${mode ? `<div class="gm-ov-row"><label>Pressing it does <select data-ov="press">${opts(joy ? OV_PRESS : OV_PRESS.filter(([v]) => v === "" || v.startsWith("Mouse:")), press)}</select></label></div>` : ""}
+        ${tune(side, mode)}
       </div>`;
     };
     box.innerHTML = `
@@ -244,8 +266,33 @@
       <p class="hint">Only for games that read Xbox controllers alone, such as Rocket League with Steam Input off. Leave it off for Unity games and most others: they don't see the Xbox one. Turning Game mode on swaps the controller, so a game that is already running sees a second one. If it acts up, restart the game with Game mode on.</p>
       <p class="hint">Don't use these in games whose rules or anti-cheat forbid virtual controllers.</p>
       <div class="gm-ov-pads">${pad("left")}${pad("right")}</div>`;
+    const showOut = (el) => {
+      const out = el.closest("[data-side]").querySelector(`[data-out="${el.dataset.k}"]`);
+      if (out && T) out.textContent = T.FORMATS[el.dataset.fmt](el.value);
+    };
+    for (const el of box.querySelectorAll(".gm-ov-tune [data-k]")) {
+      const v = eff(el.closest("[data-side]").dataset.side)[el.dataset.k];
+      if (el.type === "checkbox") el.checked = !!v;
+      else el.value = v;
+      showOut(el);
+    }
+    // The profile's pads, for the values a game doesn't set (drawn again once they arrive or change).
+    invoke("get_trackpad_settings").then((s) => {
+      const changed = JSON.stringify(s) !== JSON.stringify(profilePads);
+      profilePads = s;
+      if (changed && box.isConnected) ovEditor(box, o, save);
+    }).catch(() => {});
+    box.oninput = (e) => {
+      if (e.target.type === "range" && e.target.dataset.k) showOut(e.target);
+    };
     box.onchange = (e) => {
       const t = e.target;
+      if (t.dataset.k) {
+        const n = structuredClone(o);
+        const p = n[t.closest("[data-side]").dataset.side];
+        p[t.dataset.k] = t.type === "checkbox" ? t.checked : t.type === "range" ? Number(t.value) : t.value;
+        return save(n);
+      }
       const k = t.dataset.ov;
       if (!k) return;
       const n = structuredClone(o);
