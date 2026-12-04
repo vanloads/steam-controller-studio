@@ -12,17 +12,40 @@ crate::store::with_defaults! {
 pub struct GameOverrides {
     /// Virtual controller on / off while the game is in front; None = the profile's setting.
     pub virtual_pad: Option<bool> = Some(true),
-    /// Xbox (XInput) controller instead of the Steam one while the game is in front, for games
-    /// that read only XInput (e.g. with Steam Input off). Windows only; needs the scpad driver's
-    /// XInput mode.
+    /// Which controller games see ([`PadChoice`]). None = a file from before the choice: its
+    /// `xinput` decides (on = Xbox, off = Automatic). Saved files always have it.
+    pub controller: Option<PadChoice> = None,
+    /// Saved: on when the choice is Xbox (kept for older versions of the app). In the game
+    /// changes in use (`profiles::Overlay`): the controller decided for the game in front (Xbox
+    /// = XInput; Windows only, needs the scpad driver's XInput mode).
     pub xinput: bool = false,
     pub left: PadOverride = PadOverride { mode: Some(Mode::Joystick), stick: StickSide::Left, stick_style: StickStyle::Absolute, press: "L3".into(), ..Default::default() },
     pub right: PadOverride = PadOverride { mode: Some(Mode::Joystick), stick: StickSide::Right, stick_style: StickStyle::Camera, press: "Mouse:Left".into(), ..Default::default() },
 }
 }
 
+/// Which controller games see while they are in front.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PadChoice {
+    /// Told from the game's own files when it can be (Unity: see `engine.rs`), else the Steam one.
+    /// The only choice that reads anything from the game's folder.
+    Auto,
+    /// The Steam controller (SInput): most games, through SDL or Windows.Gaming.Input.
+    Steam,
+    /// The Xbox (XInput) controller: games that read only XInput.
+    Xbox,
+}
+
 impl GameOverrides {
+    pub fn choice(&self) -> PadChoice {
+        self.controller.unwrap_or(if self.xinput { PadChoice::Xbox } else { PadChoice::Auto })
+    }
+
     pub(super) fn clean(mut self) -> Self {
+        let choice = self.choice();
+        self.controller = Some(choice);
+        self.xinput = choice == PadChoice::Xbox;
         for p in [&mut self.left, &mut self.right] {
             p.press = p.press.trim().chars().take(64).collect();
             let fix = |v: &mut Option<f32>, lo: f32, hi: f32| *v = v.filter(|x| x.is_finite()).map(|x| x.clamp(lo, hi));

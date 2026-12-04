@@ -28,7 +28,10 @@
 //! Privacy: games are found only by [`scan_folder`] over the folders the user chose (4 folder
 //! levels deep, enough for Unreal's Binaries\Win64), and only when the user adds a folder or
 //! presses Rescan. Icons and version info are read only from exes in that list (or one the user
-//! picked). "Running now" means Game mode is on for that game; nothing else is watched.
+//! picked). With "Controller games see: Automatic" (the default), the version of a listed game's
+//! engine file (Unity's `UnityPlayer.dll`, next to its exe) is read too, when Game mode starts for
+//! it and when its page is open ([`engine`]); choosing Steam or Xbox reads nothing. All of it
+//! stays on this PC. "Running now" means Game mode is on for that game; nothing else is watched.
 
 use super::autoprofile::{Pick, exe_stem, normalize_path, path_forms, pick_blocking, same_path};
 use super::profiles::{self, Context, Overlay, Profiles};
@@ -115,9 +118,18 @@ impl Games {
         }
     }
 
-    /// What `game` uses with `preset` (an unknown preset = profile + game changes). `exe`: the
-    /// game's exe when it isn't in the list (else its own is used).
-    fn resolve(&self, game: Option<&Game>, preset: Option<&str>, name_if_unknown: &str, exe: Option<&str>) -> Use {
+    /// What `game` uses with `preset` (an unknown preset = profile + game changes).
+    fn resolve(&self, game: Option<&Game>, preset: Option<&str>, name_if_unknown: &str) -> Use {
+        // The controller the game sees, from the game changes' choice. Automatic reads the
+        // game's files, and only for a game in the list (as for its icon and name).
+        let decide = |mut o: GameOverrides| {
+            o.xinput = match o.choice() {
+                PadChoice::Steam => false,
+                PadChoice::Xbox => true,
+                PadChoice::Auto => game.and_then(|g| engine::detect(&g.exe)) == Some(engine::PadApi::XInput),
+            };
+            o
+        };
         let meta = game.and_then(|g| preset.and_then(|p| g.presets.iter().find(|m| m.id == p)));
         let (game_id, game_name) = match game {
             Some(g) => (g.id.clone(), g.name.clone()),
@@ -133,22 +145,13 @@ impl Games {
                 color: m.color,
             }),
             Some(m) => Use::Overlay(Overlay {
-                overrides: self.overrides_of(Some(&game_id), Some(&m.id)),
+                overrides: decide(self.overrides_of(Some(&game_id), Some(&m.id))),
                 game_id,
                 game_name,
                 preset_id: Some(m.id.clone()),
                 preset_name: m.name.clone(),
             }),
-            None => {
-                // The app-wide game changes, with the controller the game can see when that is known
-                // from its files (Unity); a game's own preset keeps its own choice.
-                let mut overrides = self.overrides.get();
-                let exe = game.map(|g| g.exe.as_str()).or(exe).unwrap_or("");
-                if let Some(api) = engine::detect(exe) {
-                    overrides.xinput = api == engine::PadApi::XInput;
-                }
-                Use::Overlay(Overlay { game_id, game_name, preset_id: None, preset_name: PROFILE_PLUS.into(), overrides })
-            }
+            None => Use::Overlay(Overlay { game_id, game_name, preset_id: None, preset_name: PROFILE_PLUS.into(), overrides: decide(self.overrides.get()) }),
         }
     }
 }
@@ -250,7 +253,7 @@ pub fn use_for_exe(app: &AppHandle, exe: Option<&str>) -> Option<Use> {
     let lib = g.lib.get();
     let game = exe.and_then(|e| lib.game_for(e));
     let fallback = exe.and_then(|e| Path::new(e).file_stem()).map_or("Game".to_string(), |s| s.to_string_lossy().into_owned());
-    Some(g.resolve(game, game.and_then(|x| x.active_preset.as_deref()), &fallback, exe))
+    Some(g.resolve(game, game.and_then(|x| x.active_preset.as_deref()), &fallback))
 }
 
 /// True while the game on now is one the user left to Steam Input. Read when what is in use
@@ -282,7 +285,7 @@ pub fn cycle_running(app: &AppHandle, dir: i32) -> Result<(Use, String, String),
     let name = game.name.clone();
     g.lib.update(|l| *l = lib);
     let lib = g.lib.get();
-    let u = g.resolve(lib.game(&game_id), next.as_deref(), &name, None);
+    let u = g.resolve(lib.game(&game_id), next.as_deref(), &name);
     let preset_name = match &u {
         Use::Overlay(o) => o.preset_name.clone(),
         Use::Folder(c) => c.preset_name.clone(),
@@ -317,7 +320,7 @@ async fn refreshed(app: &AppHandle, only_game: Option<&str>) -> Result<GamesView
         let lib = g.lib.get();
         let game = lib.game(&game_id);
         let name = app.try_state::<Profiles>().and_then(|p| p.current_overlay().map(|o| o.game_name).or(p.context().map(|c| c.game_name))).unwrap_or_default();
-        let u = g.resolve(game, game.and_then(|x| x.active_preset.as_deref()), &name, None);
+        let u = g.resolve(game, game.and_then(|x| x.active_preset.as_deref()), &name);
         profiles::finish(app, apply(app, u)).await?;
     }
     Ok(changed(app))
@@ -413,6 +416,35 @@ pub fn remove_game(app: AppHandle, id: String) -> Result<GamesView, String> {
     let _ = std::fs::remove_dir_all(g.dir.join(&id));
     let _ = std::fs::remove_file(g.icon_path(&id));
     Ok(changed(&app))
+}
+
+/// What Automatic finds for a game in the list, for its page: the engine and version, how it
+/// reads controllers and the controller it then gets. Reads the game's version file (Unity's
+/// `UnityPlayer.dll`) only when its page asks; None = nothing recognised.
+#[derive(Debug, Clone, Serialize)]
+pub struct Detected {
+    pub engine: String,
+    pub version: String,
+    pub reads: &'static str,
+    /// "steam" or "xbox".
+    pub controller: &'static str,
+}
+
+#[tauri::command]
+pub async fn game_detected(app: AppHandle, id: String) -> Option<Detected> {
+    let exe = app.state::<Games>().lib.get().game(&id)?.exe.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let (major, minor) = engine::unity_version(Path::new(&exe))?;
+        let api = engine::unity_api(major, minor);
+        Some(Detected {
+            engine: "Unity".into(),
+            version: format!("{major}.{minor}"),
+            reads: if api == engine::PadApi::Wgi { "Windows.Gaming.Input" } else { "XInput" },
+            controller: if api == engine::PadApi::Wgi { "steam" } else { "xbox" },
+        })
+    })
+    .await
+    .ok()?
 }
 
 /// The game's icon as a PNG data URL (extracted from its exe once, then cached).
@@ -562,7 +594,7 @@ pub async fn edit_preset(app: AppHandle, game: String, preset: String) -> Result
     let g = app.state::<Games>();
     let lib = g.lib.get();
     let entry = lib.game(&game).ok_or("that game isn't in the list")?;
-    match g.resolve(Some(entry), Some(&preset), "", None) {
+    match g.resolve(Some(entry), Some(&preset), "") {
         Use::Folder(c) => profiles::finish(&app, profiles::enter_context(&app, c)).await?,
         Use::Overlay(_) => return Err("this preset only holds game changes; change them on the Games page".into()),
     };

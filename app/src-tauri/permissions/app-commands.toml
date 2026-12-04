@@ -68,6 +68,7 @@ commands.allow = [
   "set_steam_input_choice",
   "remove_game",
   "game_icon",
+  "game_detected",
   "create_preset",
   "rename_preset",
   "delete_preset",

@@ -122,8 +122,14 @@ decides *what* the pad reports; scpad makes the operating system show that pad t
   that fails, `probe()` supplies the plain-words reason shown on the Controller page.
 - **Every loop:** `features/pad.rs` builds a `PadState` from the real state, your remaps, stick and trigger tuning and
   trackpad joysticks, then sends it. Rumble from the game comes back and is played on the controller's motors.
-- **Xbox mode:** a game can ask for an XInput pad instead. Studio unplugs the Steam pad and plugs in the XInput one, so
-  there is only one at a time.
+- **Which controller games see:** Games > In games (and each game's own changes) has *Controller games see: Automatic,
+  Steam controller or Xbox controller*. The Xbox one is an XInput pad: Studio unplugs the Steam pad and plugs it in, so
+  there is only one at a time. **Automatic** (the default) is the only choice that reads anything from a game's folder:
+  when Game mode starts for a game in your list, or you open its page, Studio reads the version number of the game's
+  engine file. Today that is only Unity's `UnityPlayer.dll`, next to the game's exe. Unity 2022.3 and newer (Unity 6
+  included) read controllers through Windows.Gaming.Input and get the Steam controller; older Unity reads XInput and
+  gets the Xbox one; anything else gets the Steam controller. The game's page and the Game mode pop-up say what was
+  picked and why. Nothing is sent anywhere. Choose Steam or Xbox and nothing is read.
 - **One controller per game (Windows):** while the pad is on, Studio sets two per-user SDL variables that tell games to ignore
   the real controller. They are removed when the pad is turned off, Studio quits or the setup.exe version is uninstalled. If
   Studio was killed and never started again, run `studio.exe --cleanup-hints`, or delete the `0x28DE/...` entries from
@@ -174,8 +180,10 @@ XInput mode is Windows only and carries only what an Xbox pad has: no gyro, trac
 
 ### Does not work, or is not expected to
 
-- **Games that find pads through Windows.Gaming.Input or GameInput.** That includes many recent Unity games and
-  Xbox app / Game Pass PC titles. A fix is being worked on and is not in this revision.
+- **Games that find pads through Windows.Gaming.Input or GameInput** (many recent Unity games, Xbox app / Game Pass PC
+  titles) see the Steam pad as an Xbox-style gamepad once the driver is installed from this revision: its installer writes
+  the mapping Windows needs. An automated check covers it; by-hand game results are still to come. They never see the
+  Xbox (XInput) one.
 - **Many SDL2 games and older SDL3 games.** The Steam pad needs an SDL mapping there, and SDL2's default settings
   can miss the XInput-mode pad.
 - **DirectInput-only games in XInput mode.** They may see the Steam pad as a generic, unmapped joystick.

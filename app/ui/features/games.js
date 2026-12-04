@@ -219,6 +219,9 @@
     ["L3", "L3 (left stick click)"], ["R3", "R3 (right stick click)"], ["A", "A"], ["B", "B"], ["X", "X"], ["Y", "Y"],
     ["Lb", "LB"], ["Rb", "RB"], ["Mouse:Left", "Left mouse click"], ["Mouse:Right", "Right mouse click"], ["", "Nothing"],
   ];
+  const OV_CONTROLLER = [["auto", "Automatic (recommended)"], ["steam", "Steam controller"], ["xbox", "Xbox controller"]];
+  // Files saved before the choice: Xbox mode on = Xbox, off = Automatic (as the app reads them).
+  const choice = (o) => o.controller ?? (o.xinput ? "xbox" : "auto");
   const opts = (list, cur) => list.map(([v, n]) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(n)}</option>`).join("");
 
   // A pad's sliders and switches (the Trackpads page's own, `Studio.trackpadTuning`). A value the game
@@ -262,8 +265,13 @@
     };
     box.innerHTML = `
       <label class="switch"><input type="checkbox" data-ov="pad" ${o.virtual_pad !== false ? "checked" : ""}><span>Virtual controller on</span></label>
-      <label class="switch"><input type="checkbox" data-ov="xinput" ${o.xinput ? "checked" : ""}><span>Show it as an Xbox controller instead</span></label>
-      <p class="hint">Only for games that read Xbox controllers alone, such as Rocket League with Steam Input off. Leave it off for most others: they don't see the Xbox one. Unity games are set for you, whatever this says: Unity 2022.3 and newer (most new Unity games) get the Steam controller, older Unity games the Xbox one. A game's own preset keeps its own choice. Turning Game mode on swaps the controller, so a game that is already running sees a second one. If it acts up, restart the game with Game mode on.</p>
+      <div class="gm-ov-row"><label>Controller games see <select data-ov="controller">${opts(OV_CONTROLLER, choice(o))}</select></label></div>
+      <p class="hint">${choice(o) === "auto"
+        ? "Automatic: when Game mode starts for a game in your list, Studio reads the version of the game's engine file (for Unity games, UnityPlayer.dll next to the game) to pick the controller it can see. Unity 2022.3 and newer get the Steam controller, older Unity the Xbox one; other games get the Steam controller. Nothing is sent anywhere. Pick Steam or Xbox to choose yourself; then nothing is read."
+        : choice(o) === "xbox"
+          ? "Xbox controller: for games that read Xbox controllers alone, such as Rocket League with Steam Input off. Most other games don't see it."
+          : "Steam controller: what most games read, through SDL or Windows.Gaming.Input."}
+        Turning Game mode on swaps the controller, so a game that is already running sees a second one. If it acts up, restart the game with Game mode on.</p>
       <p class="hint">Don't use these in games whose rules or anti-cheat forbid virtual controllers.</p>
       <div class="gm-ov-pads">${pad("left")}${pad("right")}</div>`;
     const showOut = (el) => {
@@ -297,7 +305,7 @@
       if (!k) return;
       const n = structuredClone(o);
       if (k === "pad") n.virtual_pad = t.checked;
-      else if (k === "xinput") n.xinput = t.checked;
+      else if (k === "controller") n.controller = t.value;
       else {
         const p = n[t.closest("[data-side]").dataset.side];
         if (k === "mode") p.mode = t.value || null;
@@ -401,6 +409,7 @@
       <p class="help">The selected one is used when this game comes to the front. Presets are optional: each one is your profile
         with this game's own game changes.</p>
       ${siBox(x)}
+      <p class="gm-hint" data-detected hidden></p>
       ${x.runs_as_admin ? `<p class="gm-hint gm-admin"><span class="icon">block</span>Runs as administrator: turn that off in the game's Properties → Compatibility for mouse/keys to work.</p>` : ""}
       <ul class="gm-presets">${rows}</ul>
       <div class="gm-new">
@@ -420,6 +429,16 @@
     box.querySelector("h3").textContent = x.name;
     box.querySelector(".gm-path").textContent = x.exe || "No program chosen yet: the Studio couldn't tell which one is the game.";
     box.querySelector("[data-rename]")?.focus();
+    // What "Controller games see: Automatic" finds for this game (reads its engine's version file
+    // only while Automatic is chosen, and only now that its page is open).
+    const det = box.querySelector("[data-detected]");
+    if (choice(games.overrides) === "auto") {
+      invoke("game_detected", { id: x.id }).then((d) => {
+        if (!d || !det.isConnected) return;
+        det.textContent = `${d.engine} ${d.version}: reads controllers through ${d.reads}. With "Controller games see: Automatic" it gets the ${d.controller === "xbox" ? "Xbox" : "Steam"} controller.`;
+        det.hidden = false;
+      }).catch(() => {});
+    }
     const host = box.querySelector("[data-ov-host]");
     if (host) {
       const preset = host.dataset.ovHost;

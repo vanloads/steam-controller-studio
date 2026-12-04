@@ -113,6 +113,7 @@ fn main() {
             features::steam_input::dismiss_steam_input_prompt,
             features::games::remove_game,
             features::games::game_icon,
+            features::games::game_detected,
             features::games::create_preset,
             features::games::rename_preset,
             features::games::delete_preset,

@@ -219,8 +219,17 @@ fn on_notice(app: &AppHandle) {
     let Some(p) = app.try_state::<Profiles>() else { return };
     let detail = match (p.context(), p.current_overlay()) {
         (Some(c), _) => format!("{} · {}", c.game_name, c.preset_name),
-        (None, Some(o)) if o.preset_id.is_some() => format!("{} · {}", o.game_name, o.preset_name),
-        (None, Some(o)) => o.game_name,
+        (None, Some(o)) => {
+            let mut d = if o.preset_id.is_some() { format!("{} · {}", o.game_name, o.preset_name) } else { o.game_name.clone() };
+            // Which controller the game sees, and whether Automatic picked it.
+            if o.overrides.virtual_pad != Some(false) {
+                d.push_str(if o.overrides.xinput { " · Xbox controller" } else { " · Steam controller" });
+                if o.overrides.choice() == super::games::PadChoice::Auto {
+                    d.push_str(" (automatic)");
+                }
+            }
+            d
+        }
         (None, None) => return,
     };
     notice(app, ToastEvent::new("on", "Game mode on", Some(detail)));

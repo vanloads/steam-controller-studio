@@ -205,7 +205,7 @@ fn a_game_uses_profile_plus_changes_unless_it_picked_a_preset() {
     let d = crate::store::test_dir("games-use");
     let g = games_at(&d);
     let mut game = Game { id: "g1".into(), name: "Toy Shire".into(), exe: r"D:\Games\Toy Shire\Toy Shire.exe".into(), ..Default::default() };
-    let Use::Overlay(o) = g.resolve(Some(&game), game.active_preset.as_deref(), "", None) else { panic!("overlay expected") };
+    let Use::Overlay(o) = g.resolve(Some(&game), game.active_preset.as_deref(), "") else { panic!("overlay expected") };
     assert_eq!((o.preset_id, o.preset_name.as_str(), o.overrides), (None, PROFILE_PLUS, GameOverrides::default()));
     // Its own overlay preset: its own game changes, still on top of the profile.
     let mine = GameOverrides { virtual_pad: Some(false), ..Default::default() };
@@ -214,14 +214,14 @@ fn a_game_uses_profile_plus_changes_unless_it_picked_a_preset() {
     game.presets.push(PresetMeta { id: "p2".into(), name: "No pad".into(), color: None, kind: PresetKind::Overlay });
     game.presets.push(PresetMeta { id: "p1".into(), name: "Old full".into(), color: None, kind: PresetKind::Full });
     game.active_preset = Some("p2".into());
-    let Use::Overlay(o) = g.resolve(Some(&game), game.active_preset.as_deref(), "", None) else { panic!() };
+    let Use::Overlay(o) = g.resolve(Some(&game), game.active_preset.as_deref(), "") else { panic!() };
     assert_eq!((o.preset_name.as_str(), o.overrides.virtual_pad), ("No pad", Some(false)));
     // An old full preset replaces the profile.
-    let Use::Folder(c) = g.resolve(Some(&game), Some("p1"), "", None) else { panic!("folder expected") };
+    let Use::Folder(c) = g.resolve(Some(&game), Some("p1"), "") else { panic!("folder expected") };
     assert_eq!(c.dir, d.join("g1").join("presets").join("p1"));
     // A deleted preset, or a game not in the list: profile + game changes.
-    assert!(matches!(g.resolve(Some(&game), Some("gone"), "", None), Use::Overlay(Overlay { preset_id: None, .. })));
-    let Use::Overlay(o) = g.resolve(None, None, "Toy Shire", None) else { panic!() };
+    assert!(matches!(g.resolve(Some(&game), Some("gone"), ""), Use::Overlay(Overlay { preset_id: None, .. })));
+    let Use::Overlay(o) = g.resolve(None, None, "Toy Shire") else { panic!() };
     assert_eq!(o.game_name, "Toy Shire");
     let _ = std::fs::remove_dir_all(&d);
 }
@@ -327,6 +327,13 @@ fn game_changes_saved_before_xbox_mode_load_with_it_off() {
     assert!(!old.xinput);
     let on: GameOverrides = serde_json::from_str(r#"{ "xinput": true }"#).unwrap();
     assert!(on.xinput && on.virtual_pad == Some(true));
+    // Before "Controller games see": Xbox mode on stays Xbox, off becomes Automatic.
+    assert_eq!((on.choice(), old.choice()), (PadChoice::Xbox, PadChoice::Auto));
+    // Saved files say the choice, and keep `xinput` for older versions of the app.
+    let saved = on.clean();
+    assert_eq!((saved.controller, saved.xinput), (Some(PadChoice::Xbox), true));
+    let steam = GameOverrides { controller: Some(PadChoice::Steam), xinput: true, ..Default::default() }.clean();
+    assert_eq!((steam.choice(), steam.xinput), (PadChoice::Steam, false), "the choice wins over an old flag");
 }
 
 #[test]
