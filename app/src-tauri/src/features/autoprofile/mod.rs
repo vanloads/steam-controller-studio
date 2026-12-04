@@ -3,8 +3,8 @@
 //! **Game mode is manual by default.** Steam + View ([`on_frame`]) reads the exe path of the
 //! program in front **once**, at the press. If it is a game (inside a game folder the user
 //! chose, or on the "Always a game" list, and not on "Never a game": [`classify`],
-//! [`manual_toggle`]), the game changes are laid on the active profile (or that game's preset,
-//! `features::games`). Pressing again turns it off: same profile, pads back to normal. While on,
+//! [`manual_toggle`]), that game's own setup is put in use instead of the desktop profile (or the
+//! preset it picked; `features::games`). Pressing again turns it off: back to the desktop profile. While on,
 //! only that game's process is watched for exit ([`ExitWatch`], `win::wait_exit`); when it
 //! exits, Game mode turns off by itself. Switching windows changes nothing. Steam + RB / LB
 //! cycles the running game's presets while on.
@@ -187,11 +187,11 @@ fn run(app: AppHandle) {
 fn apply(app: &AppHandle, target: Target) -> anyhow::Result<Option<Rgbw>> {
     match target {
         Target::Profile(i) => profiles::switch(app, i),
-        Target::Game(exe) => games::apply(app, games::use_for_exe(app, exe.as_deref()).ok_or_else(|| anyhow::anyhow!("games aren't ready"))?),
+        Target::Game(exe) => games::apply(app, games::use_for_exe(app, exe.as_deref())?),
     }
 }
 
-/// What turning Game mode off goes back to: the active profile, without the game on top.
+/// What turning Game mode off goes back to: the active desktop profile.
 fn desktop(app: &AppHandle) -> Target {
     Target::Profile(app.try_state::<Profiles>().map_or(0, |p| p.active()))
 }
@@ -214,24 +214,17 @@ fn notice(app: &AppHandle, t: ToastEvent) {
     }
 }
 
-/// Pill after turning on: "Game mode on · Toy Shire" (with the preset when it has one).
+/// Pill after turning on: "Game mode on · Toy Shire" (with the preset when it has one, and the
+/// controller the game sees).
 fn on_notice(app: &AppHandle) {
-    let Some(p) = app.try_state::<Profiles>() else { return };
-    let detail = match (p.context(), p.current_overlay()) {
-        (Some(c), _) => format!("{} · {}", c.game_name, c.preset_name),
-        (None, Some(o)) => {
-            let mut d = if o.preset_id.is_some() { format!("{} · {}", o.game_name, o.preset_name) } else { o.game_name.clone() };
-            // Which controller the game sees, and whether Automatic picked it.
-            if o.overrides.virtual_pad != Some(false) {
-                d.push_str(if o.overrides.xinput { " · Xbox controller" } else { " · Steam controller" });
-                if o.overrides.choice() == super::games::PadChoice::Auto {
-                    d.push_str(" (automatic)");
-                }
-            }
-            d
+    let Some(c) = profiles::game_context(app) else { return };
+    let mut detail = if c.preset_id.is_some() { format!("{} · {}", c.game_name, c.preset_name) } else { c.game_name.clone() };
+    if let Some(s) = app.try_state::<std::sync::Mutex<super::pad::PadStatus>>().map(|s| s.lock().unwrap().clone()).filter(|s| s.enabled) {
+        detail.push_str(if s.xbox { " · Xbox controller" } else { " · Steam controller" });
+        if s.controller == super::pad::PadChoice::Auto {
+            detail.push_str(" (automatic)");
         }
-        (None, None) => return,
-    };
+    }
     notice(app, ToastEvent::new("on", "Game mode on", Some(detail)));
 }
 

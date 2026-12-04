@@ -1,6 +1,7 @@
 //! Remap from inside a game: Steam + Y (the button is a Settings option; [`COMBO_BUTTONS`])
-//! brings the Studio's window to the front on the Game buttons page for the game in Game mode,
-//! and the same combo (or "Back to game", or B on the page) hides it and gives the game its
+//! brings the Studio's window to the front on the Controller page, showing the setup of the game
+//! in Game mode (that setup is already in use, so every change made there is the game's own and
+//! never a desktop profile's), and the same combo (or "Back to game", or B on the page) hides it and gives the game its
 //! window back.
 //!
 //! - **Pressed in Game mode** ([`on_frame`]): the window in front (the game's) is noted, by its
@@ -174,10 +175,9 @@ pub fn on_frame(app: &AppHandle, f: &super::Frame) -> (State, State) {
     (out, prev)
 }
 
-/// The game in Game mode: (id, name). Id "" = not in the games list yet.
+/// The game in Game mode: (id, name).
 fn game_on(app: &AppHandle) -> Option<(String, String)> {
-    let p = app.try_state::<super::profiles::Profiles>()?;
-    p.context().map(|c| (c.game_id, c.game_name)).or_else(|| p.current_overlay().map(|o| (o.game_id, o.game_name)))
+    super::profiles::game_context(app).map(|c| (c.game_id, c.game_name))
 }
 
 /// Key and mouse output off (on) while the Studio has the controller.

@@ -1,30 +1,25 @@
-//! Games page: the games found in the user's game folders, the **game changes** used in every
-//! game, and optional **per-game presets**.
+//! Games page: the games found in the user's game folders, and each game's own **setup**.
 //!
-//! The model: while a game is in front, **the active profile stays in use** (bindings, layers,
-//! haptics, gyro, sticks, LED) and a small set of game changes is laid on top
-//! ([`GameOverrides`], `profiles::set_overlay`): virtual controller on, left pad = left stick
-//! (absolute, press = L3), right pad = right stick (camera, press = left mouse click). When the
-//! game goes, the overlay goes and the profile is exactly as before.
+//! The model: Game mode never builds on a desktop profile. Each game has one complete settings
+//! folder of its own, the same kind of folder a desktop profile is, made from the fixed
+//! **built-in game layout** the first time it is needed (`setup.rs`). While Game mode is on for a
+//! game (or its setup is open for editing), that folder is in use (`profiles::enter_context`):
+//! the Controller page and the other pages show and edit it, with a "Game: <name>" banner. A
+//! desktop profile change never reaches a game, and a game's change never reaches a profile.
+//! A game may also have **presets**: more complete folders, picked on the Games page or cycled
+//! with Steam + RB / LB.
 //!
 //! Where things live (app config folder):
-//! - `games/overrides.json`: the app-wide game changes ("In games" on the Games page).
 //! - `games/library.json`: the games ([`Library`]): id, name, main exe (or none yet), the folder
-//!   it came from, hidden flag, its presets and which one is active (None = profile + game
-//!   changes).
-//! - `games/<game-id>/presets/<preset-id>/`: one preset. **Overlay** presets hold only
-//!   `overrides.json`: this game's own game changes, still on top of the profile, including its
-//!   own button remaps (`buttons.rs`; the first change makes a preset for them). **Full**
-//!   presets (the older kind; no longer created from scratch, still read, copied and imported)
-//!   hold a whole settings folder like `profiles/<n>/` and replace the profile while in use
-//!   (`profiles::enter_context`).
-//! - `games/default/`: the one layout older versions used for every game. Not used and left on
-//!   disk; when there is no `overrides.json` yet, its joystick tuning and virtual-pad switch
-//!   are carried into it ([`GameOverrides::migrated_from`]).
+//!   it came from, hidden flag, its presets and which setup it uses (None = its own setup).
+//! - `games/<game-id>/setup/`: the game's own setup (like `profiles/<n>/`).
+//! - `games/<game-id>/presets/<preset-id>/`: one preset (a whole folder like the setup).
 //! - `games/icons/<game-id>.png`: the exe's icon, extracted once.
+//! - `games/old-<date>/`: files of the older layered model, moved aside once and not used
+//!   ([`setup::migrate_old`]).
 //!
 //! A game's id is a stable hash of its first main exe's normalised path ([`game_id`]); changing
-//! which exe is the game keeps the id (and the presets).
+//! which exe is the game keeps the id (and the setup and presets).
 //!
 //! Privacy: games are found only by [`scan_folder`] over the folders the user chose (4 folder
 //! levels deep, enough for Unreal's Binaries\Win64), and only when the user adds a folder or
@@ -32,13 +27,15 @@
 //! picked). With "Controller games see: Automatic" (the default), Studio also checks which engine
 //! files with fixed names sit next to a listed game's exe (or in Unreal's standard layout above
 //! it), such as `UnityPlayer.dll`, `data.win`, `nw.dll` or `SDL3.dll`, and reads the version
-//! number of three of them (`UnityPlayer.dll`, `SDL3.dll`, `nw.dll`); no file contents, when Game
-//! mode starts for it and when its page is open ([`engine`]). Choosing Steam or Xbox reads
-//! nothing. All of it stays on this PC. "Running now" means Game mode is on for that game; nothing else is watched.
+//! number of three of them (`UnityPlayer.dll`, `SDL3.dll`, `nw.dll`); no file contents, when its
+//! setup is put in use and when its page is open ([`engine`]). Choosing Steam or Xbox reads
+//! nothing. All of it stays on this PC. "Running now" means the game's setup is in use; nothing
+//! else is watched.
 
 use super::autoprofile::{Pick, exe_stem, normalize_path, path_forms, pick_blocking, same_path};
-use super::profiles::{self, Context, Overlay, Profiles};
-use super::trackpad::{Mode, PadOverride, StickSide, StickStyle};
+use super::pad::PadChoice;
+use super::profiles::{self, Context, Profiles};
+use super::trackpad::{Mode, StickSide, StickStyle};
 use crate::store::JsonStore;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -47,28 +44,26 @@ use triton_hid::commands::Rgbw;
 
 /// Event: the library changed (payload: [`GamesView`]).
 pub const EVENT: &str = "games-changed";
-/// Name shown for "no preset": the profile with the app-wide game changes.
-pub const PROFILE_PLUS: &str = "Profile + game changes";
 /// Folder levels searched below a game folder.
 pub const SCAN_DEPTH: usize = 4;
 /// Most files and folders looked at in one scan (keeps a huge drive from stalling).
 const SCAN_LIMIT: usize = 50_000;
 const MAX_PRESETS: usize = 32;
 use crate::names::{MAX_NAME, clean_name as clean};
-/// Library format: 2 = overlay model (old full presets no longer chosen automatically).
-const LIBRARY_VERSION: u32 = 2;
+/// Library format: 3 = game setups (older overlay presets moved aside).
+const LIBRARY_VERSION: u32 = 3;
 
-mod buttons;
 pub mod engine;
 mod icon;
 mod model;
 mod presets;
 mod scan;
-pub use buttons::*;
+pub mod setup;
 pub use icon::*;
 pub use model::*;
 pub use presets::*;
 pub use scan::*;
+pub use setup::{SETUP_NAME, is_standard};
 
 /// Exe icons and product names (Win32; only for exes in the library).
 #[cfg_attr(not(windows), path = "win_linux.rs")]
@@ -77,27 +72,6 @@ pub mod win;
 pub struct Games {
     dir: PathBuf,
     lib: JsonStore<Library>,
-    overrides: JsonStore<GameOverrides>,
-}
-
-/// `<name>.json` holding a feature's own part of the game changes: in the overlay preset's folder
-/// (`game` and `preset` given), else in the games folder (the app-wide game changes).
-pub fn changes_file(app: &AppHandle, game: Option<&str>, preset: Option<&str>, name: &str) -> Option<PathBuf> {
-    let g = app.try_state::<Games>()?;
-    let dir = match (game, preset) {
-        (Some(gid), Some(pid)) => g.preset_dir(gid, pid),
-        _ => g.dir.clone(),
-    };
-    Some(dir.join(format!("{name}.json")))
-}
-
-/// What a game in front uses. Short-lived (made and put in use at once), so its size doesn't matter.
-#[allow(clippy::large_enum_variant)]
-pub enum Use {
-    /// The active profile with game changes on top (the normal case).
-    Overlay(Overlay),
-    /// A game's full preset folder instead of the profile (the earlier kind).
-    Folder(Context),
 }
 
 impl Games {
@@ -113,70 +87,36 @@ impl Games {
         self.dir.join("icons").join(format!("{game}.png"))
     }
 
-    /// The game changes of an overlay preset, or the app-wide ones.
-    fn overrides_of(&self, game: Option<&str>, preset: Option<&str>) -> GameOverrides {
-        match (game, preset) {
-            (Some(g), Some(p)) => {
-                let path = self.preset_dir(g, p).join(format!("{OVERRIDES}.json"));
-                if !path.exists() {
-                    return self.overrides.get();
-                }
-                let own: GameOverrides = JsonStore::read(&path);
-                if own.follow {
-                    GameOverrides { bindings: own.bindings, follow: true, ..self.overrides.get() }
-                } else {
-                    own
-                }
-            }
-            _ => self.overrides.get(),
+    /// The folder `game` uses now (its active preset's, else its own setup's; may not exist yet).
+    fn dir_in_use(&self, game: &Game) -> PathBuf {
+        match game.active_preset.as_deref().filter(|p| game.presets.iter().any(|m| m.id == *p)) {
+            Some(p) => self.preset_dir(&game.id, p),
+            None => self.setup_dir(&game.id),
         }
     }
 
-    /// What `game` uses with `preset` (an unknown preset = profile + game changes).
-    fn resolve(&self, game: Option<&Game>, preset: Option<&str>, name_if_unknown: &str) -> Use {
-        // The controller the game sees, from the game changes' choice. Automatic reads the
-        // game's files, and only for a game in the list (as for its icon and name).
-        let decide = |mut o: GameOverrides| {
-            o.xinput = match o.choice() {
-                PadChoice::Steam => false,
-                PadChoice::Xbox => true,
-                PadChoice::Auto => game.and_then(|g| engine::detect(&g.exe)) == Some(engine::PadApi::XInput),
-            };
-            o
-        };
-        let meta = game.and_then(|g| preset.and_then(|p| g.presets.iter().find(|m| m.id == p)));
-        let (game_id, game_name) = match game {
-            Some(g) => (g.id.clone(), g.name.clone()),
-            None => (String::new(), name_if_unknown.to_owned()),
-        };
-        match meta {
-            Some(m) if m.kind == PresetKind::Full => Use::Folder(Context {
-                dir: self.preset_dir(&game_id, &m.id),
-                game_id,
-                game_name,
-                preset_id: Some(m.id.clone()),
-                preset_name: m.name.clone(),
-                color: m.color,
-            }),
-            Some(m) => Use::Overlay(Overlay {
-                overrides: decide(self.overrides_of(Some(&game_id), Some(&m.id))),
-                game_id,
-                game_name,
-                preset_id: Some(m.id.clone()),
-                preset_name: m.name.clone(),
-            }),
-            None => Use::Overlay(Overlay { game_id, game_name, preset_id: None, preset_name: PROFILE_PLUS.into(), overrides: decide(self.overrides.get()) }),
+    /// The game an exe belongs to; a program that isn't in the list yet is added (by hand, as
+    /// "Add a game" does), so it gets a setup like any other game.
+    fn game_for_exe(&self, exe: &str) -> Game {
+        if let Some(g) = self.lib.with(|l| l.game_for(exe).cloned()) {
+            return g;
         }
+        let name = win::product_name(exe).unwrap_or_else(|| exe_stem(exe));
+        let g = Game { id: game_id(exe), name, exe: exe.to_owned(), ..Default::default() };
+        self.lib.update(|l| {
+            if l.game(&g.id).is_none() {
+                l.games.push(g.clone());
+                l.games.sort_by_key(|x| x.name.to_lowercase());
+            }
+        });
+        g
     }
 }
 
-/// Puts a [`Use`] in use. Returns the LED colour to show: hand it to `profiles::confirm` on the
-/// reader thread (with a click), or to `profiles::finish` anywhere else (through the link).
-pub fn apply(app: &AppHandle, u: Use) -> anyhow::Result<Option<Rgbw>> {
-    match u {
-        Use::Overlay(o) => profiles::set_overlay(app, Some(o)),
-        Use::Folder(c) => profiles::enter_context(app, c),
-    }
+/// Puts a game's setup in use. Returns the LED colour to show: hand it to `profiles::confirm`
+/// on the reader thread (with a click), or to `profiles::finish` anywhere else (through the link).
+pub fn apply(app: &AppHandle, c: Context) -> anyhow::Result<Option<Rgbw>> {
+    profiles::enter_context(app, c)
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -188,32 +128,28 @@ pub struct GameView {
     pub not_a_game: bool,
     /// Game mode is on for it and it runs as administrator (mouse / keys can't reach it).
     pub runs_as_admin: bool,
+    /// Its own setup is still the built-in game layout (or not made yet).
+    pub standard: bool,
+    /// Which controller the setup it uses gives games.
+    pub controller: PadChoice,
 }
 
 #[derive(Debug, Clone, Serialize)]
 pub struct GamesView {
     pub games: Vec<GameView>,
-    pub overrides: GameOverrides,
     pub folders: Vec<String>,
-    /// The desktop profile in use (its name), which games build on.
-    pub profile: String,
-    /// The game that is on now and its preset: (game id, preset id).
+    /// The game whose setup is in use and its preset: (game id, preset id).
     pub playing: Option<(String, Option<String>)>,
-    /// A full preset folder is open (edits on the other pages go to it): (game id, preset id).
-    pub editing: Option<(String, Option<String>)>,
 }
 
 fn view(app: &AppHandle) -> GamesView {
     let g = app.state::<Games>();
     let lib = g.lib.get();
     let cfg = super::autoprofile::game_config(app);
-    let p = app.try_state::<Profiles>();
-    let profile = p.as_ref().map(|p| p.get().profiles.get(p.active()).map(|x| x.name.clone()).unwrap_or_default()).unwrap_or_default();
     // The paths are resolved once here, not once per game (resolving touches the disk).
     let admin = super::autoprofile::admin_game(app);
     let admin = admin.as_deref().and_then(|p| lib.game_for(p)).map(|g| g.id.as_str());
     let never: Vec<String> = cfg.never.iter().flat_map(|n| path_forms(n)).collect();
-    // "Running now" = Game mode is on for it (nothing else watches what runs).
     let playing = playing(app);
     let running = playing.as_ref().map(|p| p.0.as_str());
     GamesView {
@@ -224,14 +160,13 @@ fn view(app: &AppHandle) -> GamesView {
                 running: running == Some(x.id.as_str()),
                 not_a_game: !never.is_empty() && !x.exe.is_empty() && path_forms(&x.exe).iter().any(|f| never.contains(f)),
                 runs_as_admin: admin == Some(x.id.as_str()),
+                standard: !x.has_setup || is_standard(&g.setup_dir(&x.id)),
+                controller: setup::controller_of(&g.dir_in_use(x)),
                 game: x.clone(),
             })
             .collect(),
-        overrides: g.overrides.get(),
         folders: cfg.folders,
-        profile,
         playing,
-        editing: p.and_then(|p| p.context()).map(|c| (c.game_id, c.preset_id)),
     }
 }
 
@@ -243,31 +178,28 @@ fn changed(app: &AppHandle) -> GamesView {
 
 pub fn setup(app: &AppHandle) -> anyhow::Result<()> {
     let dir = app.path().app_config_dir()?.join("games");
-    let ov_path = dir.join(format!("{OVERRIDES}.json"));
-    let overrides = JsonStore::at(ov_path.clone());
-    if !ov_path.exists() {
-        // First start of the overlay model (or of games at all): the game changes, with the
-        // earlier default layout's joystick tuning if there was one. games/default stays on disk.
-        let o = GameOverrides::migrated_from(&dir.join("default"));
-        overrides.update(|v| *v = o);
-    }
-    let lib = JsonStore::<Library>::at(dir.join("library.json"));
+    let lib_path = dir.join("library.json");
+    let text = std::fs::read_to_string(&lib_path).unwrap_or_default();
+    let lib = JsonStore::<Library>::at(lib_path);
     let mut l = lib.get();
-    if l.migrate() {
-        lib.update(|v| *v = l);
+    match setup::migrate_old(&dir, &mut l, &text, &setup::today()) {
+        Ok(true) => lib.update(|v| *v = l),
+        Ok(false) => {}
+        Err(e) => eprintln!("games: moving the old game files aside failed: {e:#}"),
     }
-    app.manage(Games { dir, lib, overrides });
+    app.manage(Games { dir, lib });
     Ok(())
 }
 
-/// What a game in front uses (from Game mode): its active preset, else the profile with the
-/// app-wide game changes (also for a game in the folders that isn't in the list yet).
-pub fn use_for_exe(app: &AppHandle, exe: Option<&str>) -> Option<Use> {
-    let g = app.try_state::<Games>()?;
-    let lib = g.lib.get();
-    let game = exe.and_then(|e| lib.game_for(e));
-    let fallback = exe.and_then(|e| Path::new(e).file_stem()).map_or("Game".to_string(), |s| s.to_string_lossy().into_owned());
-    Some(g.resolve(game, game.and_then(|x| x.active_preset.as_deref()), &fallback))
+/// What a game in front uses (from Game mode): its active preset, else its own setup (made
+/// from the built-in layout the first time). A program not in the list yet is added to it.
+pub fn use_for_exe(app: &AppHandle, exe: Option<&str>) -> anyhow::Result<Context> {
+    let g = app.try_state::<Games>().ok_or_else(|| anyhow::anyhow!("games aren't ready"))?;
+    let exe = exe.filter(|e| !e.is_empty()).ok_or_else(|| anyhow::anyhow!("no program in front"))?;
+    let game = g.game_for_exe(exe);
+    let c = g.context_for(&game, game.active_preset.as_deref()).map_err(anyhow::Error::msg)?;
+    let _ = app.emit(EVENT, view(app));
+    Ok(c)
 }
 
 /// True while the game on now is one the user left to Steam Input. Read when what is in use
@@ -277,15 +209,14 @@ pub fn steam_handles(app: &AppHandle) -> bool {
     app.try_state::<Games>().is_some_and(|g| g.lib.with(|l| l.game(&id).is_some_and(|x| x.steam_input == SteamInputChoice::Steam)))
 }
 
-/// The game on now: (game id, its preset id), from the overlay or a full preset.
+/// The game whose setup is in use: (game id, its preset id).
 fn playing(app: &AppHandle) -> Option<(String, Option<String>)> {
-    let p = app.try_state::<Profiles>()?;
-    p.context().map(|c| (c.game_id, c.preset_id)).or_else(|| p.current_overlay().map(|o| (o.game_id, o.preset_id)))
+    profiles::game_context(app).map(|c| (c.game_id, c.preset_id))
 }
 
-/// Steam + RB / LB: the running game's next / previous preset ("profile + game changes" counts
-/// as one). Returns what to use, the game's name and the preset's name, or a reason it can't.
-pub fn cycle_running(app: &AppHandle, dir: i32) -> Result<(Use, String, String), String> {
+/// Steam + RB / LB: the running game's next / previous setup (its own setup counts as one).
+/// Returns what to use, the game's name and the setup's name, or a reason it can't.
+pub fn cycle_running(app: &AppHandle, dir: i32) -> Result<(Context, String, String), String> {
     let (game_id, preset) = playing(app).ok_or("Not in Game mode")?;
     let g = app.state::<Games>();
     let mut lib = g.lib.get();
@@ -294,18 +225,13 @@ pub fn cycle_running(app: &AppHandle, dir: i32) -> Result<(Use, String, String),
         return Err(format!("{} has no presets yet", game.name));
     }
     let ids: Vec<String> = game.presets.iter().map(|p| p.id.clone()).collect();
-    let next = cycle(&ids, preset.as_deref(), dir);
-    game.active_preset = next.clone();
-    let name = game.name.clone();
+    game.active_preset = cycle(&ids, preset.as_deref(), dir);
+    let game = game.clone();
     g.lib.update(|l| *l = lib);
-    let lib = g.lib.get();
-    let u = g.resolve(lib.game(&game_id), next.as_deref(), &name);
-    let preset_name = match &u {
-        Use::Overlay(o) => o.preset_name.clone(),
-        Use::Folder(c) => c.preset_name.clone(),
-    };
+    let c = g.context_for(&game, game.active_preset.as_deref())?;
+    let preset_name = c.preset_name.clone();
     changed(app);
-    Ok((u, name, preset_name))
+    Ok((c, game.name, preset_name))
 }
 
 fn clean_name(name: &str) -> Result<String, String> {
@@ -325,17 +251,17 @@ fn setting_names(app: &AppHandle) -> Vec<&'static str> {
     app.try_state::<Profiles>().map(|p| p.setting_names()).unwrap_or_else(|| vec!["bindings"])
 }
 
-/// The end of every command that edits the library or the game changes: if the game on now
-/// (`only_game`, or any) changed on disk (preset edited, renamed, deleted, picked) it is put in
-/// use again; then the new view is sent ([`EVENT`]) and returned.
+/// The end of every command that changes a game's setups: if the game in use (`only_game`, or
+/// any) changed on disk (setup reset or copied, preset edited, renamed, deleted, picked) it is
+/// put in use again; then the new view is sent ([`EVENT`]) and returned.
 async fn refreshed(app: &AppHandle, only_game: Option<&str>) -> Result<GamesView, String> {
     if let Some((game_id, _)) = playing(app).filter(|(id, _)| only_game.is_none_or(|g| g == id.as_str())) {
         let g = app.state::<Games>();
-        let lib = g.lib.get();
-        let game = lib.game(&game_id);
-        let name = app.try_state::<Profiles>().and_then(|p| p.current_overlay().map(|o| o.game_name).or(p.context().map(|c| c.game_name))).unwrap_or_default();
-        let u = g.resolve(game, game.and_then(|x| x.active_preset.as_deref()), &name);
-        profiles::finish(app, apply(app, u)).await?;
+        let game = g.lib.get().game(&game_id).cloned();
+        if let Some(game) = game {
+            let c = g.context_for(&game, game.active_preset.as_deref())?;
+            profiles::finish(app, apply(app, c)).await?;
+        }
     }
     Ok(changed(app))
 }
@@ -368,8 +294,8 @@ pub async fn rescan_games(app: AppHandle) -> Result<GamesView, String> {
         for (f, r) in found {
             l.merge(&f, r);
         }
-        // A folder the user removed: its games go (unless they have presets).
-        l.games.retain(|x| x.folder.is_empty() || !x.presets.is_empty() || folders.iter().any(|f| same_path(f, &x.folder)));
+        // A folder the user removed: its games go (unless they have a setup or presets).
+        l.games.retain(|x| x.folder.is_empty() || x.has_setup || !x.presets.is_empty() || folders.iter().any(|f| same_path(f, &x.folder)));
     });
     Ok(changed(&app))
 }
@@ -422,7 +348,7 @@ pub async fn set_steam_input_choice(app: AppHandle, id: String, choice: SteamInp
     refreshed(&app, Some(&id)).await
 }
 
-/// Removes a game added by hand (and its presets).
+/// Removes a game added by hand (and its setup and presets).
 #[tauri::command]
 pub fn remove_game(app: AppHandle, id: String) -> Result<GamesView, String> {
     let g = app.state::<Games>();
@@ -485,75 +411,102 @@ pub async fn game_icon(app: AppHandle, id: String) -> Option<String> {
     Some(format!("data:image/png;base64,{}", base64(&bytes)))
 }
 
-/// The game changes: app-wide (`game`/`preset` None) or an overlay preset's.
+/// Opens a game's setup (`preset` None = its own, made from the built-in layout if needed; or
+/// one of its presets) so the Controller page and the other pages show and edit it. The game's
+/// pick of setup becomes that one. It stays in use until a desktop profile is chosen.
 #[tauri::command]
-pub fn get_overrides(app: AppHandle, game: Option<String>, preset: Option<String>) -> GameOverrides {
-    app.state::<Games>().overrides_of(game.as_deref(), preset.as_deref())
-}
-
-/// Saves game changes (app-wide, or an overlay preset's) and re-applies them if in use.
-#[tauri::command]
-pub async fn set_overrides(app: AppHandle, game: Option<String>, preset: Option<String>, overrides: GameOverrides) -> Result<GamesView, String> {
-    let mut o = overrides.clean();
+pub async fn open_game_setup(app: AppHandle, game: String, preset: Option<String>) -> Result<GamesView, String> {
     let g = app.state::<Games>();
-    // The button remaps are changed only by their own commands (`buttons.rs`): a page holding
-    // an older copy of the game changes can't undo them.
-    match (&game, &preset) {
-        (Some(gid), Some(pid)) => {
-            let lib = g.lib.get();
-            let m = lib.game(gid).and_then(|x| x.presets.iter().find(|p| &p.id == pid)).ok_or("that preset is gone")?;
-            if m.kind != PresetKind::Overlay {
-                return Err("that preset is a full copy; edit it with Edit".into());
-            }
-            o.bindings = g.overrides_of(Some(gid), Some(pid)).bindings;
-            o.follow = false; // the game's own settings from now on
-            g.write_overrides(gid, pid, &o)?;
-        }
-        _ => g.overrides.update(|v| {
-            o.follow = false;
-            o.bindings = std::mem::take(&mut v.bindings);
-            *v = o;
-        }),
+    let mut lib = g.lib.get();
+    let entry = lib.game_mut(&game)?;
+    if preset.as_ref().is_some_and(|p| !entry.presets.iter().any(|m| &m.id == p)) {
+        return Err("that preset is gone".into());
     }
-    refreshed(&app, None).await
+    entry.active_preset = preset;
+    let entry = entry.clone();
+    g.lib.update(|l| *l = lib);
+    let c = g.context_for(&entry, entry.active_preset.as_deref())?;
+    profiles::finish(&app, apply(&app, c)).await?;
+    Ok(changed(&app))
 }
 
-/// Back to the standard game changes (app-wide; button remaps in them stay).
+/// "Reset to the game layout": the game's own setup becomes the built-in layout again.
 #[tauri::command]
-pub async fn reset_overrides(app: AppHandle) -> Result<GamesView, String> {
-    set_overrides(app, None, None, GameOverrides::default()).await
+pub async fn reset_game_setup(app: AppHandle, game: String) -> Result<GamesView, String> {
+    let g = app.state::<Games>();
+    if g.lib.get().game(&game).is_none() {
+        return Err("that game isn't in the list".into());
+    }
+    setup::write_builtin(&g.setup_dir(&game)).map_err(|e| e.to_string())?;
+    g.lib.update(|l| {
+        if let Ok(x) = l.game_mut(&game) {
+            x.has_setup = true;
+        }
+    });
+    refreshed(&app, Some(&game)).await
 }
 
-/// `from`: "profile" (a new preset: the app-wide game changes, to change for this game) or
-/// "<game-id>/<preset-id>" (a copy of another preset, either kind).
+/// "Copy setup from...": a one-time copy into the game's own setup, replacing it. `from` is
+/// "game:<id>" (that game's own setup; the built-in layout if it has none yet) or
+/// "profile:<n>" (desktop profile n, 0-based). Nothing stays linked afterwards.
+#[tauri::command]
+pub async fn copy_game_setup(app: AppHandle, game: String, from: String) -> Result<GamesView, String> {
+    let names = setting_names(&app);
+    let g = app.state::<Games>();
+    if g.lib.get().game(&game).is_none() {
+        return Err("that game isn't in the list".into());
+    }
+    let src = match from.split_once(':') {
+        Some(("game", id)) if id == game => return Err("pick another game".into()),
+        Some(("game", id)) => g.lib.get().game(id).map(|_| g.setup_dir(id)).ok_or("that game isn't in the list")?,
+        Some(("profile", n)) => {
+            let i: usize = n.parse().map_err(|_| "unknown profile".to_string())?;
+            let p = app.try_state::<Profiles>().ok_or("profiles aren't ready")?;
+            if i >= profiles::SLOTS {
+                return Err("unknown profile".into());
+            }
+            p.bindings_path(i).parent().map(Path::to_path_buf).ok_or("unknown profile")?
+        }
+        _ => return Err("pick a game or a profile to copy from".into()),
+    };
+    let dst = g.setup_dir(&game);
+    if src.exists() {
+        let global_pad = app.try_state::<crate::settings::SettingsFile>().is_some_and(|f| f.with(|s| s.virtual_pad));
+        setup::copy_setup(&src, &dst, &names, global_pad).map_err(|e| e.to_string())?;
+    } else {
+        setup::write_builtin(&dst).map_err(|e| e.to_string())?;
+    }
+    g.lib.update(|l| {
+        if let Ok(x) = l.game_mut(&game) {
+            x.has_setup = true;
+        }
+    });
+    refreshed(&app, Some(&game)).await
+}
+
+/// A new preset for a game, picked at once. `from`: "setup" (a copy of the game's own setup)
+/// or "<game-id>/<preset-id>" (a copy of a preset, of this game or another).
 #[tauri::command]
 pub async fn create_preset(app: AppHandle, game: String, name: String, from: String) -> Result<GamesView, String> {
     let name = clean_name(&name)?;
     let names = setting_names(&app);
     let g = app.state::<Games>();
-    let mut lib = g.lib.get();
-    let (src, kind, color) = match from.split_once('/') {
+    let (src, color) = match from.split_once('/') {
         Some((gid, pid)) => {
+            let lib = g.lib.get();
             let m = lib.game(gid).and_then(|x| x.presets.iter().find(|p| p.id == pid)).ok_or("that preset is gone")?;
-            (Some(g.preset_dir(gid, pid)), m.kind, m.color)
+            (g.preset_dir(gid, pid), m.color)
         }
-        None => (None, PresetKind::Overlay, None),
+        None => (g.ensure_setup(&game)?, None),
     };
+    let mut lib = g.lib.get();
     let entry = lib.game_mut(&game)?;
     if entry.presets.len() >= MAX_PRESETS {
         return Err(format!("at most {MAX_PRESETS} presets per game"));
     }
     let id = new_preset_id(entry);
-    let dir = g.preset_dir(&game, &id);
-    match (&src, kind) {
-        (Some(s), PresetKind::Full) => copy_settings(s, &dir, &names).map_err(|e| e.to_string())?,
-        (Some(s), PresetKind::Overlay) => copy_settings(s, &dir, &[OVERRIDES]).map_err(|e| e.to_string())?,
-        (None, _) => {
-            std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-            std::fs::write(dir.join(format!("{OVERRIDES}.json")), serde_json::to_string_pretty(&g.overrides.get()).unwrap_or_default()).map_err(|e| e.to_string())?;
-        }
-    }
-    entry.presets.push(PresetMeta { id: id.clone(), name, color, kind });
+    copy_settings(&src, &g.preset_dir(&game, &id), &names).map_err(|e| e.to_string())?;
+    entry.presets.push(PresetMeta { id: id.clone(), name, color });
     entry.active_preset = Some(id);
     g.lib.update(|l| *l = lib);
     refreshed(&app, Some(&game)).await
@@ -579,12 +532,12 @@ pub async fn delete_preset(app: AppHandle, game: String, preset: String) -> Resu
         entry.active_preset = None;
     }
     g.lib.update(|l| *l = lib);
-    let view = refreshed(&app, Some(&game)).await?; // in use: back to profile + game changes
+    let view = refreshed(&app, Some(&game)).await?; // in use: back to the game's own setup
     let _ = std::fs::remove_dir_all(g.preset_dir(&game, &preset));
     Ok(view)
 }
 
-/// Picks the preset a game uses (None = profile + game changes). Applies now if that game is on.
+/// Picks the setup a game uses (None = its own setup). Applies now if that game is on.
 #[tauri::command]
 pub async fn set_active_preset(app: AppHandle, game: String, preset: Option<String>) -> Result<GamesView, String> {
     let g = app.state::<Games>();
@@ -598,7 +551,7 @@ pub async fn set_active_preset(app: AppHandle, game: String, preset: Option<Stri
     refreshed(&app, Some(&game)).await
 }
 
-/// Light colour of a full preset (overlay presets keep the profile's light).
+/// Light colour of a preset (None = the Light page's colour).
 #[tauri::command]
 pub async fn set_preset_color(app: AppHandle, game: String, preset: String, color: Option<Rgbw>) -> Result<GamesView, String> {
     let m = triton_hid::commands::LED_CHANNEL_MAX;
@@ -610,31 +563,22 @@ pub async fn set_preset_color(app: AppHandle, game: String, preset: String, colo
     refreshed(&app, Some(&game)).await
 }
 
-/// Opens a full preset for editing: the Controller, Trackpads, Sticks, Gyro and Haptics pages
-/// (and the controller) use it until another profile or game takes over.
+/// Saves a preset (None: the game's own setup) as a .json file the user picks.
 #[tauri::command]
-pub async fn edit_preset(app: AppHandle, game: String, preset: String) -> Result<GamesView, String> {
-    let g = app.state::<Games>();
-    let lib = g.lib.get();
-    let entry = lib.game(&game).ok_or("that game isn't in the list")?;
-    match g.resolve(Some(entry), Some(&preset), "") {
-        Use::Folder(c) => profiles::finish(&app, profiles::enter_context(&app, c)).await?,
-        Use::Overlay(_) => return Err("this preset only holds game changes; change them on the Games page".into()),
-    };
-    Ok(changed(&app))
-}
-
-/// Saves a preset as a .json file the user picks.
-#[tauri::command]
-pub async fn export_preset(app: AppHandle, game: String, preset: String) -> Result<Option<String>, String> {
+pub async fn export_preset(app: AppHandle, game: String, preset: Option<String>) -> Result<Option<String>, String> {
     let names = setting_names(&app);
     let g = app.state::<Games>();
     let lib = g.lib.get();
     let x = lib.game(&game).ok_or("that game isn't in the list")?;
-    let m = x.presets.iter().find(|m| m.id == preset).ok_or("that preset is gone")?;
-    let title = format!("{} - {}", x.name, m.name);
-    let keys: Vec<&str> = if m.kind == PresetKind::Overlay { vec![OVERRIDES] } else { names };
-    let doc = pack(&g.preset_dir(&game, &preset), &title, m.color, &keys);
+    let (dir, name, color) = match &preset {
+        Some(p) => {
+            let m = x.presets.iter().find(|m| &m.id == p).ok_or("that preset is gone")?;
+            (g.preset_dir(&game, p), m.name.clone(), m.color)
+        }
+        None => (g.ensure_setup(&game)?, SETUP_NAME.to_string(), None),
+    };
+    let title = format!("{} - {}", x.name, name);
+    let doc = pack(&dir, &title, color, &names);
     let file: String = title.chars().map(|c| if c.is_alphanumeric() || " -_".contains(c) { c } else { '_' }).collect();
     let Some(path) = pick_blocking(&app, Pick::SaveJson(format!("{file}.json"))).await else {
         return Ok(None);
@@ -695,11 +639,11 @@ fn add_imported(app: &AppHandle, game: &str, text: &str, keep_launches: bool) ->
     }
     let id = new_preset_id(entry);
     let dir = g.preset_dir(game, &id);
-    let (name, color, kind) = unpack(text, &dir, &names, keep_launches).map_err(|e| {
+    let (name, color) = unpack(text, &dir, &names, keep_launches).map_err(|e| {
         let _ = std::fs::remove_dir_all(&dir);
         format!("{e:#}")
     })?;
-    entry.presets.push(PresetMeta { id, name, color, kind });
+    entry.presets.push(PresetMeta { id, name, color });
     g.lib.update(|l| *l = lib);
     Ok(changed(app))
 }

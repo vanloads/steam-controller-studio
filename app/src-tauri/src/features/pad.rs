@@ -5,10 +5,13 @@
 //! While it's on, games started from then on are told to ignore the real controller
 //! (`pad_hints.rs`), so each game sees exactly one controller.
 //!
-//! On/off follows the active profile (`profiles/<n>/xbox_pad.json`, `{"enabled": bool}`); a
-//! profile without that file uses the old global `settings.json` `virtual_pad`. While it's on,
-//! the controller's own mouse emulation (lizard mode) is turned off through `DeviceNeeds`.
-//! While a game is in front, the game changes (`games::GameOverrides::virtual_pad`) decide.
+//! On/off follows the setup in use (`xbox_pad.json` in the profile's or game's folder,
+//! `{"enabled": bool, "controller": ...}`); a desktop profile without that value uses the old
+//! global `settings.json` `virtual_pad` (the Controller page's switch shows the value in use, and
+//! flipping it saves it into the profile). Game setups always have it (`games::setup`). While
+//! it's on, the controller's own mouse emulation (lizard mode) is turned off through `DeviceNeeds`.
+//! Which controller games see ([`PadChoice`]) is a game setup's choice; desktop profiles always
+//! show the Steam controller.
 //! Trackpads in Joystick mode feed the sticks (`trackpad::feed`, bigger deflection wins).
 
 use super::actions::Engine;
@@ -37,6 +40,12 @@ pub struct PadStatus {
     /// A virtual pad is plugged in right now.
     pub active: bool,
     pub error: Option<String>,
+    /// The setup in use is a game's: it has a controller choice.
+    pub game: bool,
+    /// The game setup's choice (Automatic for desktop profiles, which don't have one).
+    pub controller: PadChoice,
+    /// The controller games see now: true = Xbox, false = Steam.
+    pub xbox: bool,
 }
 
 pub fn setup(app: &AppHandle, prefs: &crate::settings::Settings) {
@@ -45,7 +54,7 @@ pub fn setup(app: &AppHandle, prefs: &crate::settings::Settings) {
     EMULATOR_SERVER.lock().unwrap().status.enabled = prefs.emulator_server;
     let (available, reason) = availability();
     // The latest status, shown in the UI. Changed through `set_status`, which emits `pad-status`.
-    app.manage(Mutex::new(PadStatus { available, reason, enabled: prefs.virtual_pad, active: false, error: None }));
+    app.manage(Mutex::new(PadStatus { available, reason, enabled: prefs.virtual_pad, active: false, error: None, game: false, controller: PadChoice::Auto, xbox: false }));
 }
 
 #[tauri::command]
@@ -73,7 +82,43 @@ pub fn set_pad_enabled(app: AppHandle, enabled: bool) {
     apply_profile(&app);
 }
 
+/// Which controller games see while a game's setup is in use (`xbox_pad.json` "controller").
+#[tauri::command]
+pub fn set_pad_controller(app: AppHandle, controller: PadChoice) -> Result<(), String> {
+    if !super::profiles::in_game(&app) {
+        return Err("Desktop profiles always use the Steam controller. Open a game's setup to choose.".into());
+    }
+    if let Some(store) = app.try_state::<ProfileStore>() {
+        store.update(|p| p.controller = Some(controller));
+    }
+    apply_profile(&app);
+    Ok(())
+}
+
 // ---------- Per profile ----------
+
+/// Which controller games see while a game's setup is in use.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PadChoice {
+    /// Told from the engine files next to the game when it can be (`games::engine`), else the
+    /// Steam one. The only choice that reads anything from the game's folder.
+    #[default]
+    Auto,
+    /// The Steam controller (SInput): most games, through SDL or Windows.Gaming.Input.
+    Steam,
+    /// The Xbox (XInput) controller: games that read only XInput (Windows, scpad driver).
+    Xbox,
+}
+
+/// True when the game whose program is `exe` gets the Xbox controller with `choice`.
+pub fn wants_xbox(choice: PadChoice, exe: &str) -> bool {
+    match choice {
+        PadChoice::Steam => false,
+        PadChoice::Xbox => true,
+        PadChoice::Auto => !exe.is_empty() && super::games::engine::detect(exe) == Some(super::games::engine::PadApi::XInput),
+    }
+}
 
 /// File stem of the per-profile setting (`profiles/<n>/xbox_pad.json`; the old name is kept so
 /// existing profiles keep their choice).
@@ -84,6 +129,9 @@ pub const PROFILE_FILE: &str = "xbox_pad";
 pub struct PadProfile {
     /// None (no file, or an old one) = use the global `settings.json` `virtual_pad`.
     pub enabled: Option<bool>,
+    /// Game setups only: which controller games see. None = Automatic.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub controller: Option<PadChoice>,
 }
 
 type ProfileStore = crate::store::JsonStore<PadProfile>;
@@ -99,19 +147,17 @@ fn global(app: &AppHandle) -> bool {
 
 /// Applies the active profile's on/off to the reader (plug in / unplug) and the UI.
 fn apply_profile(app: &AppHandle) {
-    let on = match app.try_state::<ProfileStore>() {
-        Some(s) => effective(&s.get(), global(app)),
-        None => global(app),
-    };
-    // A game in front: its game changes decide (normally "on").
-    let overlay = super::profiles::overlay(app);
-    let on = overlay.as_ref().and_then(|o| o.overrides.virtual_pad).unwrap_or(on);
+    let file = app.try_state::<ProfileStore>().map(|s| s.get()).unwrap_or_default();
+    let on = effective(&file, global(app));
     // A game left to Steam Input gets the real controller through Steam only.
     let on = on && !super::games::steam_handles(app);
     if let Some(out) = app.try_state::<PadOutput>() {
         out.0.store(on, Ordering::Relaxed);
     }
-    let xinput = overlay.is_some_and(|o| o.overrides.xinput);
+    // The controller games see: a game setup's choice; desktop profiles: the Steam one.
+    let game = super::profiles::game_context(app);
+    let choice = file.controller.unwrap_or_default();
+    let xinput = game.as_ref().is_some_and(|c| wants_xbox(choice, &c.exe));
     if let Some(x) = app.try_state::<PadXInput>() {
         x.0.store(xinput, Ordering::Relaxed);
     }
@@ -125,6 +171,7 @@ fn apply_profile(app: &AppHandle) {
     hints::set(hints::Hints::new(on && available, !xinput));
     set_status(app, |s| {
         s.enabled = on;
+        (s.game, s.controller, s.xbox) = (game.is_some(), choice, xinput);
         if !on {
             s.error = None;
         }
@@ -160,8 +207,10 @@ fn reload(app: &AppHandle) {
 /// global setting (`<config>/settings.json`) decides.
 fn summary(path: &std::path::Path) -> Vec<String> {
     let p = ProfileStore::read(path);
+    // Only desktop profiles leave it to the old app-wide switch (game setups always say).
+    let in_profiles = path.components().any(|c| c.as_os_str() == "profiles");
     let global = || {
-        path.parent()
+        in_profiles && path.parent()
             .and_then(|d| d.parent())
             .and_then(|d| d.parent())
             .is_some_and(|dir| SettingsFile::read(&dir.join("settings.json")).virtual_pad)
@@ -692,7 +741,7 @@ mod tests {
     fn per_profile_pad_falls_back_to_global() {
         assert!(effective(&PadProfile::default(), true));
         assert!(!effective(&PadProfile::default(), false));
-        assert!(!effective(&PadProfile { enabled: Some(false) }, true));
-        assert!(effective(&PadProfile { enabled: Some(true) }, false));
+        assert!(!effective(&PadProfile { enabled: Some(false), ..Default::default() }, true));
+        assert!(effective(&PadProfile { enabled: Some(true), ..Default::default() }, false));
     }
 }

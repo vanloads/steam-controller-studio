@@ -283,8 +283,8 @@ pub enum Why {
     Desktop,
 }
 
-/// What to use: a profile slot (the desktop), or a game's settings (`Game(Some(exe))` = that
-/// game's preset, else the profile + game changes; `Game(None)` = profile + game changes).
+/// What to use: a profile slot (the desktop), or a game's setup (`Game(Some(exe))` = the setup
+/// of the game that program belongs to; `Game(None)` is refused, there is no game to use).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Target {
     Profile(usize),

@@ -1,5 +1,5 @@
 //! Trackpad settings as saved per profile (`profiles/<n>/trackpad.json`; field names and
-//! defaults are the file format), the click pressure gate, and a game's changes to a pad.
+//! defaults are the file format) and the click pressure gate.
 
 use super::*;
 
@@ -230,89 +230,15 @@ pub(super) fn summary(path: &Path) -> Vec<String> {
     lines
 }
 
-/// A game's change to one pad (Games page, "In games"): applied on top of the profile's pad
-/// while a game is in front.
-#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
-#[serde(default)]
-pub struct PadOverride {
-    /// None = keep the profile's pad as it is (mode and press).
-    pub mode: Option<Mode>,
-    /// Joystick: which stick and how it moves.
-    pub stick: StickSide,
-    pub stick_style: StickStyle,
-    /// What pressing the pad does: a controller button id ("L3", "A", ...), `Key:` / `Mouse:`
-    /// (e.g. "Mouse:Left"), or "" for nothing.
-    pub press: String,
-    /// Joystick fine-tuning; None = the profile pad's own values (or their defaults).
-    pub stick_inner: Option<f32>,
-    pub stick_outer: Option<f32>,
-    pub camera_speed: Option<f32>,
-    pub camera_glide: Option<f32>,
-    pub camera_min: Option<f32>,
-    pub edge_spin: Option<f32>,
-    /// The rest of the Trackpads page's settings for this pad; None = the profile pad's own value.
-    pub sensitivity: Option<f32>,
-    pub acceleration: Option<f32>,
-    pub trackball: Option<bool>,
-    pub friction: Option<f32>,
-    pub steady_click: Option<bool>,
-    pub lift_guard: Option<bool>,
-    pub click_pressure: Option<ClickPressure>,
-    pub scroll_speed: Option<f32>,
-    pub circular: Option<bool>,
-    pub invert_scroll: Option<bool>,
+/// What the runtime uses: Joystick mode only in a game's setup (`in_game`); in a desktop
+/// profile a Joystick pad is Off (the Trackpads page says so, and offers Joystick only in a
+/// game's setup).
+pub fn effective(s: &TrackpadSettings, in_game: bool) -> TrackpadSettings {
+    let fix = |p: &PadSettings| if p.mode == Mode::Joystick && !in_game { PadSettings { mode: Mode::Off, ..p.clone() } } else { p.clone() };
+    TrackpadSettings { left: fix(&s.left), right: fix(&s.right) }
 }
 
-/// The profile's pad with a game's change on top (pure).
-pub fn apply_override(pad: &PadSettings, o: &PadOverride) -> PadSettings {
-    let Some(mode) = o.mode else { return pad.clone() };
-    let mut p = PadSettings { mode, ..pad.clone() };
-    let press = o.press.trim().to_owned();
-    if mode == Mode::Joystick {
-        p.stick = o.stick;
-        p.stick_style = o.stick_style;
-        p.stick_press = press;
-        let set = |v: &mut f32, x: Option<f32>| if let Some(x) = x { *v = x };
-        set(&mut p.stick_inner, o.stick_inner);
-        set(&mut p.stick_outer, o.stick_outer);
-        set(&mut p.camera_speed, o.camera_speed);
-        set(&mut p.camera_glide, o.camera_glide);
-        set(&mut p.camera_min, o.camera_min);
-        set(&mut p.edge_spin, o.edge_spin);
-    } else if press.is_empty() || Target::parse(&press).is_some() {
-        p.press = Some(press);
-    }
-    let set = |v: &mut f32, x: Option<f32>| if let Some(x) = x { *v = x };
-    set(&mut p.sensitivity, o.sensitivity);
-    set(&mut p.acceleration, o.acceleration);
-    set(&mut p.friction, o.friction);
-    set(&mut p.scroll_speed, o.scroll_speed);
-    let flag = |v: &mut bool, x: Option<bool>| if let Some(x) = x { *v = x };
-    flag(&mut p.trackball, o.trackball);
-    flag(&mut p.steady_click, o.steady_click);
-    flag(&mut p.lift_guard, o.lift_guard);
-    flag(&mut p.circular, o.circular);
-    flag(&mut p.invert_scroll, o.invert_scroll);
-    if let Some(c) = o.click_pressure {
-        p.click_pressure = c;
-    }
-    p.sanitized()
-}
-
-/// What the runtime uses: the game's pad changes on top (`game` = the overrides in use, if a
-/// game is in front), and Joystick mode only in games (`in_game`: a game is in front or a
-/// game's own full preset is in use); in a plain desktop profile a Joystick pad is Off.
-pub fn effective(s: &TrackpadSettings, in_game: bool, game: Option<[&PadOverride; 2]>) -> TrackpadSettings {
-    let (left, right) = match game {
-        Some([l, r]) => (apply_override(&s.left, l), apply_override(&s.right, r)),
-        None => (s.left.clone(), s.right.clone()),
-    };
-    let fix = |p: PadSettings| if p.mode == Mode::Joystick && !in_game { PadSettings { mode: Mode::Off, ..p } } else { p };
-    TrackpadSettings { left: fix(left), right: fix(right) }
-}
-
-/// The settings to run now (profile file + game changes while a game is in front).
+/// The settings to run now (the file of the setup in use).
 pub(super) fn runtime_settings(app: &AppHandle, s: &TrackpadSettings) -> TrackpadSettings {
-    let ov = profiles::overlay(app);
-    effective(s, profiles::in_game(app), ov.as_ref().map(|o| [&o.overrides.left, &o.overrides.right]))
+    effective(s, profiles::in_game(app))
 }

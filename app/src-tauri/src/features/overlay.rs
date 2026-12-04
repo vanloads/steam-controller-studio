@@ -482,21 +482,8 @@ pub struct Overlay {
 pub enum Scope {
     /// The global wheel (`overlay.json`).
     Everywhere,
-    /// The active profile's folder (or the full game preset's folder in use).
+    /// The folder of the setup in use (the desktop profile's, or the game's).
     Profile,
-    /// The game changes in use (the game's overlay preset, or the app-wide game changes).
-    Game,
-}
-
-/// Where the active game changes keep their wheel, if a game is on with game changes.
-fn game_wheel_files(app: &AppHandle) -> Vec<std::path::PathBuf> {
-    let Some(o) = profiles::overlay(app) else { return Vec::new() };
-    let mut v = Vec::new();
-    if o.preset_id.is_some() {
-        v.extend(super::games::changes_file(app, Some(&o.game_id), o.preset_id.as_deref(), WHEEL_FILE));
-    }
-    v.extend(super::games::changes_file(app, None, None, WHEEL_FILE));
-    v
 }
 
 fn read_wheel(path: &std::path::Path) -> Option<Vec<Slice>> {
@@ -505,9 +492,6 @@ fn read_wheel(path: &std::path::Path) -> Option<Vec<Slice>> {
 
 /// The wheel in use and where it comes from.
 fn effective_wheel(app: &AppHandle, global: &OverlaySettings) -> (Scope, Vec<Slice>) {
-    if let Some(sl) = game_wheel_files(app).iter().find_map(|f| read_wheel(f)) {
-        return (Scope::Game, sl);
-    }
     if let Some(sl) = wheel_file(app, Scope::Profile).and_then(|f| read_wheel(&f)) {
         return (Scope::Profile, sl);
     }
@@ -1243,7 +1227,7 @@ pub async fn preview_overlay(app: AppHandle, what: String) -> Result<(), String>
 #[derive(Debug, Clone, Serialize)]
 pub struct WheelView {
     pub scope: Scope,
-    /// "Profile 2 · Racing", "Toy Shire · Camera fast", "Toy Shire · game changes".
+    /// "Profile 2 · Racing", "Game: Toy Shire", "Game: Toy Shire · Camera fast".
     pub label: String,
     /// It has its own slices (else it uses the wheel one level up).
     pub own: bool,
@@ -1254,22 +1238,19 @@ pub struct WheelView {
 pub struct WheelsView {
     /// The wheel the menu uses right now.
     pub in_use: Scope,
+    /// The wheel of the setup in use (desktop profile or game).
     pub profile: WheelView,
-    /// Only while a game is on with game changes.
-    pub game: Option<WheelView>,
 }
 
-/// Where a scope's own wheel is saved (None: the global one / no game on).
+/// Where a scope's own wheel is saved (None: the global one).
 fn wheel_file(app: &AppHandle, scope: Scope) -> Option<std::path::PathBuf> {
     match scope {
         Scope::Everywhere => None,
         Scope::Profile => app.try_state::<profiles::Profiles>().map(|_| profiles::settings_path(app, WHEEL_FILE)),
-        Scope::Game => game_wheel_files(app).into_iter().next(),
     }
 }
 
-/// The wheels the Radial menu page can edit: the profile's (or full game preset's) and, while a
-/// game is on with game changes, the game's.
+/// The wheels the Radial menu page can edit: the global one and the setup in use's.
 #[tauri::command]
 pub fn get_radial_wheels(app: AppHandle) -> WheelsView {
     let app = &app;
@@ -1282,21 +1263,15 @@ pub fn get_radial_wheels(app: AppHandle) -> WheelsView {
     let pv = profiles::list_profiles(app.clone());
     let pv = serde_json::to_value(&pv).unwrap_or_default();
     let profile_label = match app.try_state::<profiles::Profiles>().and_then(|p| p.context()) {
-        Some(c) => format!("{} · {}", c.game_name, c.preset_name),
+        Some(c) if c.preset_id.is_some() => format!("Game: {} · {}", c.game_name, c.preset_name),
+        Some(c) => format!("Game: {}", c.game_name),
         None => {
             let i = pv["active"].as_u64().unwrap_or(0) as usize;
             let name = pv["profiles"][i]["name"].as_str().unwrap_or("").to_owned();
             if name.is_empty() { format!("Profile {}", i + 1) } else { format!("Profile {} · {name}", i + 1) }
         }
     };
-    let game = profiles::overlay(app).map(|o| {
-        let label = match o.preset_id {
-            Some(_) => format!("{} · {}", o.game_name, o.preset_name),
-            None => format!("{} · game changes", o.game_name),
-        };
-        view(Scope::Game, label)
-    });
-    WheelsView { in_use, profile: view(Scope::Profile, profile_label), game }
+    WheelsView { in_use, profile: view(Scope::Profile, profile_label) }
 }
 
 /// Gives a profile / game its own wheel (`slices` Some, cleaned up) or hands it back to the one
@@ -1310,7 +1285,7 @@ pub fn set_radial_wheel(app: AppHandle, scope: Scope, slices: Option<Vec<Slice>>
             app.state::<Overlay>().store.update(|v| v.slices = sl);
         }
         _ => {
-            let path = wheel_file(&app, scope).ok_or("No game is on right now.")?;
+            let path = wheel_file(&app, scope).ok_or("Profiles aren't ready yet.")?;
             if let Some(dir) = path.parent() {
                 std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
             }

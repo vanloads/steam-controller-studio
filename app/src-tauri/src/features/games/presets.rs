@@ -20,12 +20,11 @@ pub(super) fn copy_settings(from: &Path, to: &Path, names: &[&str]) -> std::io::
 /// Export format version.
 pub const EXPORT_VERSION: u32 = 1;
 const MAX_IMPORT: usize = 2 * 1024 * 1024;
-/// The file an overlay preset holds.
-pub const OVERRIDES: &str = "overrides";
+/// The file older presets of game changes held (no longer used; refused on import).
+const OLD_OVERRIDES: &str = "overrides";
 
 /// A preset as one shareable JSON document: `{ "studio_preset": 1, "name", "color", "files": {
-/// "<setting>": <its JSON> } }`. Only the known setting names are written. An overlay preset
-/// has just `overrides`.
+/// "<setting>": <its JSON> } }`. Only the known setting names are written.
 pub fn pack(dir: &Path, name: &str, color: Option<Rgbw>, names: &[&str]) -> serde_json::Value {
     let mut files = serde_json::Map::new();
     for n in names {
@@ -46,12 +45,13 @@ fn read_preset(text: &str, names: &[&str]) -> anyhow::Result<serde_json::Value> 
     );
     let files = v.get("files").and_then(|f| f.as_object()).ok_or_else(|| anyhow::anyhow!("the preset has no settings"))?;
     anyhow::ensure!(!files.is_empty(), "the preset has no settings");
+    anyhow::ensure!(
+        !files.contains_key(OLD_OVERRIDES),
+        "this preset is from an older version that added changes on top of a profile; it can't be used any more"
+    );
     for (k, val) in files {
-        anyhow::ensure!(names.contains(&k.as_str()) || k == OVERRIDES, "unknown setting \"{k}\" in the preset");
+        anyhow::ensure!(names.contains(&k.as_str()), "unknown setting \"{k}\" in the preset");
         anyhow::ensure!(val.is_object(), "setting \"{k}\" is broken");
-    }
-    if let Some(o) = files.get(OVERRIDES) {
-        serde_json::from_value::<GameOverrides>(o.clone()).map_err(|_| anyhow::anyhow!("the game changes in the preset are broken"))?;
     }
     Ok(v)
 }
@@ -70,10 +70,10 @@ pub fn preset_macros(text: &str, names: &[&str]) -> anyhow::Result<usize> {
 }
 
 /// Reads an exported preset (checks it) and writes its known setting files into `dir`.
-/// Returns its name, colour and kind (overlay if it holds `overrides`). Unknown names and
+/// Returns its name and colour. Unknown names and
 /// non-object values are refused. Program and website launches are left out (the buttons stay
 /// unbound) unless `keep_launches`.
-pub fn unpack(text: &str, dir: &Path, names: &[&str], keep_launches: bool) -> anyhow::Result<(String, Option<Rgbw>, PresetKind)> {
+pub fn unpack(text: &str, dir: &Path, names: &[&str], keep_launches: bool) -> anyhow::Result<(String, Option<Rgbw>)> {
     let mut v = read_preset(text, names)?;
     if !keep_launches
         && let Some(files) = v.get_mut("files").and_then(|f| f.as_object_mut()) {
@@ -86,8 +86,7 @@ pub fn unpack(text: &str, dir: &Path, names: &[&str], keep_launches: bool) -> an
     for (k, val) in files {
         std::fs::write(dir.join(format!("{k}.json")), serde_json::to_string_pretty(val)?)?;
     }
-    let kind = if files.contains_key(OVERRIDES) { PresetKind::Overlay } else { PresetKind::Full };
     let name = clean(v.get("name").and_then(|n| n.as_str()).unwrap_or("Imported"), MAX_NAME, false).unwrap_or_default();
     let color = v.get("color").and_then(|c| serde_json::from_value::<Rgbw>(c.clone()).ok());
-    Ok((if name.is_empty() { "Imported".into() } else { name }, color, kind))
+    Ok((if name.is_empty() { "Imported".into() } else { name }, color))
 }

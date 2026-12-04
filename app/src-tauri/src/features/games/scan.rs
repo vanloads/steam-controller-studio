@@ -177,7 +177,7 @@ pub fn program_stem(file_name: &str) -> String {
     file_name.to_owned()
 }
 
-/// Cycles the active preset: None (profile + game changes) → first preset → ... → back to None.
+/// Cycles the active preset: None (the game's own setup) → first preset → ... → back to None.
 pub fn cycle(presets: &[String], active: Option<&str>, dir: i32) -> Option<String> {
     let list: Vec<Option<&str>> = std::iter::once(None).chain(presets.iter().map(|p| Some(p.as_str()))).collect();
     let at = list.iter().position(|p| *p == active).unwrap_or(0) as i32;

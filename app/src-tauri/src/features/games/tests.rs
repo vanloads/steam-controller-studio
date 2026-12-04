@@ -4,7 +4,7 @@
 use super::*;
 
 fn games_at(d: &Path) -> Games {
-    Games { dir: d.to_owned(), lib: JsonStore::at(d.join("library.json")), overrides: JsonStore::at(d.join("overrides.json")) }
+    Games { dir: d.to_owned(), lib: JsonStore::at(d.join("library.json")) }
 }
 
 #[test]
@@ -134,7 +134,7 @@ fn ids_are_stable_and_merge_respects_the_user() {
     let loose = Found { name: "Bionic".into(), exe: r"D:\Games\Bionic-1.1.10-8-x64.exe".into(), root: None };
     lib.merge(r"D:\Games", vec![toy.clone(), rec(r"D:\Games\ssbu-recomp\deps\python\python.exe"), loose]);
     let rec_id = lib.games.iter().find(|g| g.name == "ssbu-recomp").unwrap().id.clone();
-    lib.games.iter_mut().find(|g| g.name == "Toy Shire").unwrap().presets.push(PresetMeta { id: "p1".into(), name: "Camera fast".into(), color: None, kind: PresetKind::Full });
+    lib.games.iter_mut().find(|g| g.name == "Toy Shire").unwrap().presets.push(PresetMeta { id: "p1".into(), name: "Camera fast".into(), color: None });
     // The next scan: the python guess is gone (no exe, user chooses), the download is gone.
     lib.merge(r"D:\Games", vec![toy.clone(), rec("")]);
     assert_eq!(lib.games.len(), 2);
@@ -175,63 +175,11 @@ fn library_matches_through_a_junction_and_keeps_ids() {
 }
 
 #[test]
-fn migration_moves_games_off_full_presets_and_keeps_them() {
-    let lib: Library = serde_json::from_str(
-        r#"{"games":[{"id":"a","name":"Toy Shire","exe":"x.exe","presets":[{"id":"p1","name":"Preset 1"}],"active_preset":"p1"}]}"#,
-    )
-    .unwrap();
-    let mut l = lib.clone();
-    assert!(l.migrate());
-    assert_eq!(l.games[0].active_preset, None, "profile + game changes");
-    assert_eq!(l.games[0].presets[0].kind, PresetKind::Full, "the preset itself stays");
-    assert!(!l.migrate(), "once");
-    // Old default layout's joystick tuning carries into the game changes.
-    let d = crate::store::test_dir("games-migrate");
-    let mut tp = super::super::trackpad::TrackpadSettings::default();
-    tp.right.mode = Mode::Joystick;
-    tp.right.stick = StickSide::Right;
-    tp.right.stick_style = StickStyle::Camera;
-    tp.right.camera_speed = 2.5;
-    std::fs::write(d.join("trackpad.json"), serde_json::to_string(&tp).unwrap()).unwrap();
-    let o = GameOverrides::migrated_from(&d);
-    assert_eq!(o.right.camera_speed, Some(2.5));
-    assert_eq!((o.left.press.as_str(), o.right.press.as_str()), ("L3", "Mouse:Left"));
-    assert_eq!(GameOverrides::migrated_from(&d.join("none")), GameOverrides::default());
-    let _ = std::fs::remove_dir_all(&d);
-}
-
-#[test]
-fn a_game_uses_profile_plus_changes_unless_it_picked_a_preset() {
-    let d = crate::store::test_dir("games-use");
-    let g = games_at(&d);
-    let mut game = Game { id: "g1".into(), name: "Toy Shire".into(), exe: r"D:\Games\Toy Shire\Toy Shire.exe".into(), ..Default::default() };
-    let Use::Overlay(o) = g.resolve(Some(&game), game.active_preset.as_deref(), "") else { panic!("overlay expected") };
-    assert_eq!((o.preset_id, o.preset_name.as_str(), o.overrides), (None, PROFILE_PLUS, GameOverrides::default()));
-    // Its own overlay preset: its own game changes, still on top of the profile.
-    let mine = GameOverrides { virtual_pad: Some(false), ..Default::default() };
-    std::fs::create_dir_all(g.preset_dir("g1", "p2")).unwrap();
-    std::fs::write(g.preset_dir("g1", "p2").join("overrides.json"), serde_json::to_string(&mine).unwrap()).unwrap();
-    game.presets.push(PresetMeta { id: "p2".into(), name: "No pad".into(), color: None, kind: PresetKind::Overlay });
-    game.presets.push(PresetMeta { id: "p1".into(), name: "Old full".into(), color: None, kind: PresetKind::Full });
-    game.active_preset = Some("p2".into());
-    let Use::Overlay(o) = g.resolve(Some(&game), game.active_preset.as_deref(), "") else { panic!() };
-    assert_eq!((o.preset_name.as_str(), o.overrides.virtual_pad), ("No pad", Some(false)));
-    // An old full preset replaces the profile.
-    let Use::Folder(c) = g.resolve(Some(&game), Some("p1"), "") else { panic!("folder expected") };
-    assert_eq!(c.dir, d.join("g1").join("presets").join("p1"));
-    // A deleted preset, or a game not in the list: profile + game changes.
-    assert!(matches!(g.resolve(Some(&game), Some("gone"), ""), Use::Overlay(Overlay { preset_id: None, .. })));
-    let Use::Overlay(o) = g.resolve(None, None, "Toy Shire") else { panic!() };
-    assert_eq!(o.game_name, "Toy Shire");
-    let _ = std::fs::remove_dir_all(&d);
-}
-
-#[test]
-fn cycle_goes_through_profile_plus_changes_and_presets() {
+fn cycle_goes_through_the_setup_and_presets() {
     let p = vec!["a".to_string(), "b".to_string()];
     assert_eq!(cycle(&p, None, 1), Some("a".into()));
     assert_eq!(cycle(&p, Some("a"), 1), Some("b".into()));
-    assert_eq!(cycle(&p, Some("b"), 1), None, "wraps to profile + game changes");
+    assert_eq!(cycle(&p, Some("b"), 1), None, "wraps to the game's own setup");
     assert_eq!(cycle(&p, None, -1), Some("b".into()));
     assert_eq!(cycle(&p, Some("a"), -1), None);
     assert_eq!(cycle(&p, Some("gone"), 1), Some("a".into()), "unknown counts as none");
@@ -241,7 +189,7 @@ fn cycle_goes_through_profile_plus_changes_and_presets() {
 #[test]
 fn export_import_round_trip() {
     let d = crate::store::test_dir("games-export");
-    let (a, b, ov) = (d.join("a"), d.join("b"), d.join("ov"));
+    let (a, b) = (d.join("a"), d.join("b"));
     std::fs::create_dir_all(&a).unwrap();
     let mut s = crate::features::remap::BindingStore::load(a.join("bindings.json")).unwrap();
     s.set("L4", "A").unwrap();
@@ -249,26 +197,21 @@ fn export_import_round_trip() {
     let names = ["bindings", "trackpad", "gyro", "tuning", "haptics", "xbox_pad"];
     let color = Some(Rgbw { r: 10, g: 20, b: 30, w: 0 });
     let text = serde_json::to_string(&pack(&a, "Toy Shire - Camera fast", color, &names)).unwrap();
-    let (name, c, kind) = unpack(&text, &b, &names, false).unwrap();
-    assert_eq!((name.as_str(), c, kind), ("Toy Shire - Camera fast", color, PresetKind::Full));
+    let (name, c) = unpack(&text, &b, &names, false).unwrap();
+    assert_eq!((name.as_str(), c), ("Toy Shire - Camera fast", color));
     for n in ["bindings", "trackpad"] {
         let read = |d: &Path| serde_json::from_str::<serde_json::Value>(&std::fs::read_to_string(d.join(format!("{n}.json"))).unwrap()).unwrap();
         assert_eq!(read(&a), read(&b), "{n}");
     }
     assert!(!b.join("tuning.json").exists(), "settings the preset didn't have aren't invented");
-    // An overlay preset: just the game changes.
-    std::fs::create_dir_all(&ov).unwrap();
-    let mine = GameOverrides { virtual_pad: Some(false), ..Default::default() };
-    std::fs::write(ov.join("overrides.json"), serde_json::to_string(&mine).unwrap()).unwrap();
-    let text = serde_json::to_string(&pack(&ov, "Mine", None, &[OVERRIDES])).unwrap();
-    let (_, _, kind) = unpack(&text, &d.join("ov2"), &names, false).unwrap();
-    assert_eq!(kind, PresetKind::Overlay);
-    assert_eq!(JsonStore::<GameOverrides>::read(&d.join("ov2").join("overrides.json")), mine);
     // Refused: not a preset, unknown setting names (no writing outside the folder), broken values.
     assert!(unpack("{}", &d.join("c"), &names, false).is_err());
     assert!(unpack(r#"{"studio_preset":1,"files":{"../evil":{}}}"#, &d.join("c"), &names, false).is_err());
     assert!(unpack(r#"{"studio_preset":1,"files":{"gyro":5}}"#, &d.join("c"), &names, false).is_err());
-    assert!(unpack(r#"{"studio_preset":1,"files":{"overrides":{"left":7}}}"#, &d.join("c"), &names, false).is_err());
+    // A preset of the older layered kind (game changes over a profile) is refused, nothing written.
+    let old = r#"{"studio_preset":1,"files":{"overrides":{"virtual_pad":true}}}"#;
+    assert!(unpack(old, &d.join("c"), &names, false).unwrap_err().to_string().contains("older version"));
+    assert!(!d.join("c").exists());
     assert!(unpack(r#"{"studio_preset":99,"files":{}}"#, &d.join("c"), &names, false).is_err());
     let _ = std::fs::remove_dir_all(&d);
 }
@@ -303,37 +246,12 @@ fn imported_presets_lose_program_launches_unless_kept() {
 }
 
 #[test]
-fn standard_game_changes() {
-    let o = GameOverrides::default();
-    assert_eq!(o.virtual_pad, Some(true));
-    assert_eq!((o.left.mode, o.left.stick, o.left.stick_style, o.left.press.as_str()), (Some(Mode::Joystick), StickSide::Left, StickStyle::Absolute, "L3"));
-    assert_eq!((o.right.mode, o.right.stick, o.right.stick_style, o.right.press.as_str()), (Some(Mode::Joystick), StickSide::Right, StickStyle::Camera, "Mouse:Left"));
-    let wild = GameOverrides { left: PadOverride { camera_speed: Some(99.0), ..o.left.clone() }, ..o.clone() }.clean();
-    assert_eq!(wild.left.camera_speed, Some(5.0));
-}
-
-#[test]
 fn png_and_base64() {
     let png = png_rgba(2, 1, &[255, 0, 0, 255, 0, 255, 0, 128]);
     assert_eq!(&png[1..4], b"PNG");
     assert_eq!(base64(b"Man"), "TWFu");
     assert_eq!(base64(b"Ma"), "TWE=");
     assert_eq!(base64(b"M"), "TQ==");
-}
-
-#[test]
-fn game_changes_saved_before_xbox_mode_load_with_it_off() {
-    let old: GameOverrides = serde_json::from_str(r#"{ "virtual_pad": true }"#).unwrap();
-    assert!(!old.xinput);
-    let on: GameOverrides = serde_json::from_str(r#"{ "xinput": true }"#).unwrap();
-    assert!(on.xinput && on.virtual_pad == Some(true));
-    // Before "Controller games see": Xbox mode on stays Xbox, off becomes Automatic.
-    assert_eq!((on.choice(), old.choice()), (PadChoice::Xbox, PadChoice::Auto));
-    // Saved files say the choice, and keep `xinput` for older versions of the app.
-    let saved = on.clean();
-    assert_eq!((saved.controller, saved.xinput), (Some(PadChoice::Xbox), true));
-    let steam = GameOverrides { controller: Some(PadChoice::Steam), xinput: true, ..Default::default() }.clean();
-    assert_eq!((steam.choice(), steam.xinput), (PadChoice::Steam, false), "the choice wins over an old flag");
 }
 
 #[test]
@@ -460,168 +378,144 @@ fn games_engine_xna_family_and_sdl() {
     assert_eq!(engine_pad("none", "Game.exe", &["readme.txt", "Content/music.ogg"]), None);
 }
 
-fn press(from: &str, out: &str) -> crate::features::actions::ButtonBinding {
-    crate::features::actions::ButtonBinding { from: from.into(), layer: 0, activators: vec![crate::features::actions::Activator::press(vec![out.into()])] }
+
+// ---------- Game setups ----------
+
+fn toy(g: &Games) -> Game {
+    let game = Game { id: "g1".into(), name: "Toy Shire".into(), exe: r"D:\Games\Toy Shire\Toy Shire.exe".into(), ..Default::default() };
+    g.lib.update(|l| l.games.push(game.clone()));
+    game
 }
 
 #[test]
-fn game_changes_saved_before_button_remaps_load_without_any() {
-    // A file from before: no `bindings`. It loads, and is written back without the field.
-    let old = r#"{ "virtual_pad": true, "controller": "auto", "xinput": false }"#;
-    let o: GameOverrides = serde_json::from_str(old).unwrap();
-    assert!(o.bindings.is_empty());
-    assert!(!serde_json::to_string(&o).unwrap().contains("bindings"));
-    // With some: they round-trip; broken or duplicate ones are dropped when cleaned.
-    let text = r#"{ "bindings": [
-        { "from": "A", "activators": [{ "outputs": ["Key:Space"] }] },
-        { "from": "A", "activators": [{ "outputs": ["Key:KeyQ"] }] },
-        { "from": "Nope", "activators": [{ "outputs": ["Key:Space"] }] },
-        { "from": "B", "activators": [{ "outputs": ["Key:NotAKey"] }] } ] }"#;
-    let o: GameOverrides = serde_json::from_str(text).unwrap();
-    assert_eq!(o.bindings.len(), 4);
-    let o = o.clean();
-    assert_eq!(o.bindings, vec![press("A", "Key:Space")]);
-    let back: GameOverrides = serde_json::from_str(&serde_json::to_string(&o).unwrap()).unwrap();
-    assert_eq!(back, o);
-}
-
-#[test]
-fn set_and_reset_a_games_buttons() {
-    let mut o = GameOverrides::default();
-    o.set_binding(press("A", "Key:Space")).unwrap();
-    o.set_binding(press("B", "X")).unwrap();
-    o.set_binding(press("A", "Key:KeyF")).unwrap();
-    assert_eq!(o.bindings, vec![press("A", "Key:KeyF"), press("B", "X")], "one per button, the newest wins");
-    assert!(o.set_binding(press("A", "Key:Nope")).is_err());
-    o.set_binding(crate::features::actions::ButtonBinding { from: "B".into(), layer: 0, activators: vec![] }).unwrap();
-    assert_eq!(o.bindings, vec![press("A", "Key:KeyF")], "no activators = back to the profile's");
-    o.reset_binding("A", 0);
-    assert!(o.bindings.is_empty());
-}
-
-#[test]
-fn a_games_first_button_change_makes_its_own_preset() {
-    let d = crate::store::test_dir("games-buttons");
+fn a_game_with_no_folder_uses_the_built_in_layout() {
+    let d = crate::store::test_dir("games-builtin");
     let g = games_at(&d);
-    let app_wide = GameOverrides { virtual_pad: Some(false), ..Default::default() };
-    g.overrides.update(|v| *v = app_wide.clone());
-    g.lib.update(|l| l.games.push(Game { id: "g1".into(), name: "Toy Shire".into(), ..Default::default() }));
-    let (_, meta, b) = g.buttons_of("g1").unwrap();
-    assert!(meta.is_none() && b.is_empty(), "nothing made by looking");
-    assert!(g.lib.get().game("g1").unwrap().presets.is_empty());
+    let game = toy(&g);
+    assert!(is_standard(&g.setup_dir("g1")), "no folder yet: the standard layout");
+    let c = g.context_for(&game, None).unwrap();
+    assert_eq!((c.dir.clone(), c.preset_id.clone(), c.preset_name.as_str()), (g.setup_dir("g1"), None, SETUP_NAME));
+    assert!(g.lib.get().game("g1").unwrap().has_setup);
+    // The folder holds the built-in layout, and nothing from any profile.
+    let tp: crate::features::trackpad::TrackpadSettings = JsonStore::read(&c.dir.join("trackpad.json"));
+    assert_eq!((tp.left.mode, tp.left.stick, tp.left.stick_style, tp.left.stick_press.as_str()), (Mode::Joystick, StickSide::Left, StickStyle::Absolute, "L3"));
+    assert_eq!((tp.right.mode, tp.right.stick, tp.right.stick_style, tp.right.stick_press.as_str()), (Mode::Joystick, StickSide::Right, StickStyle::Camera, "Mouse:Left"));
+    let pad: crate::features::pad::PadProfile = JsonStore::read(&c.dir.join("xbox_pad.json"));
+    assert_eq!((pad.enabled, pad.controller), (Some(true), Some(PadChoice::Auto)));
+    assert!(!c.dir.join("bindings.json").exists(), "no remaps: buttons are their own gamepad buttons");
+    assert!(!c.dir.join("gyro.json").exists(), "gyro: its default (off)");
+    assert!(!crate::features::gyro::GyroSettings::default().enabled);
+    assert!(is_standard(&c.dir));
+    assert_eq!(setup::controller_of(&c.dir), PadChoice::Auto);
+    // A deleted preset falls back to the game's own setup too.
+    assert_eq!(g.context_for(&game, Some("gone")).unwrap().dir, g.setup_dir("g1"));
+    let _ = std::fs::remove_dir_all(&d);
+}
 
-    g.edit_buttons("g1", |o| o.set_binding(press("A", "Key:Space"))).unwrap();
-    let lib = g.lib.get();
+#[test]
+fn a_changed_setup_is_no_longer_standard_and_a_reset_brings_the_layout_back() {
+    let d = crate::store::test_dir("games-reset");
+    let g = games_at(&d);
+    toy(&g);
+    let dir = g.ensure_setup("g1").unwrap();
+    // Saved again the way the features save (pretty, other order): still standard.
+    let tp: crate::features::trackpad::TrackpadSettings = JsonStore::read(&dir.join("trackpad.json"));
+    JsonStore::<crate::features::trackpad::TrackpadSettings>::at(dir.join("trackpad.json")).update(|v| *v = tp.clone());
+    let mut empty = crate::features::remap::BindingStore::load(dir.join("bindings.json")).unwrap();
+    empty.set("A", "B").unwrap();
+    empty.remove_button("A", 0).unwrap();
+    assert!(is_standard(&dir), "an empty bindings file counts as none");
+    // A remap, a pad or a new setting file: its own setup now.
+    empty.set("A", "Key:Space").unwrap();
+    assert!(!is_standard(&dir));
+    setup::write_builtin(&dir).unwrap();
+    assert!(is_standard(&dir), "reset: the built-in layout again");
+    assert!(!dir.join("bindings.json").exists());
+    std::fs::write(dir.join("gyro.json"), r#"{"enabled":true}"#).unwrap();
+    assert!(!is_standard(&dir));
+    setup::write_builtin(&dir).unwrap();
+    let mut tp2 = tp;
+    tp2.right.camera_speed = 2.0;
+    JsonStore::<crate::features::trackpad::TrackpadSettings>::at(dir.join("trackpad.json")).update(|v| *v = tp2.clone());
+    assert!(!is_standard(&dir));
+    setup::write_builtin(&dir).unwrap();
+    assert!(is_standard(&dir) && !dir.join("gyro.json").exists());
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn copying_a_profile_into_a_game_is_a_one_time_copy() {
+    let d = crate::store::test_dir("games-copy");
+    let g = games_at(&d);
+    toy(&g);
+    let prof = d.join("profiles").join("1");
+    std::fs::create_dir_all(&prof).unwrap();
+    let mut p = crate::features::remap::BindingStore::load(prof.join("bindings.json")).unwrap();
+    p.set("L4", "X").unwrap();
+    std::fs::write(prof.join("gyro.json"), r#"{"enabled":true}"#).unwrap();
+    let names = ["bindings", "gyro", "trackpad", "xbox_pad"];
+    let dir = g.setup_dir("g1");
+    setup::copy_setup(&prof, &dir, &names, true).unwrap();
+    assert_eq!(crate::features::remap::BindingStore::load(dir.join("bindings.json")).unwrap().all(), [("L4", "X")]);
+    // The profile left the virtual controller to the old app-wide switch: the copy says it.
+    let pad: crate::features::pad::PadProfile = JsonStore::read(&dir.join("xbox_pad.json"));
+    assert_eq!((pad.enabled, pad.controller), (Some(true), Some(PadChoice::Auto)));
+    // Later profile changes don't follow.
+    p.set("R4", "A").unwrap();
+    assert_eq!(crate::features::remap::BindingStore::load(dir.join("bindings.json")).unwrap().len(), 1);
+    assert!(!is_standard(&dir));
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn migration_moves_the_old_game_files_aside() {
+    let d = crate::store::test_dir("games-migrate-old");
+    let text = r#"{"version":2,"games":[{"id":"g1","name":"Toy Shire","exe":"x.exe","active_preset":"ov",
+        "presets":[{"id":"ov","name":"This game's buttons","kind":"overlay"},{"id":"full","name":"Camera fast","kind":"full"}]}]}"#;
+    std::fs::write(d.join("library.json"), text).unwrap();
+    std::fs::write(d.join("overrides.json"), r#"{"virtual_pad":true}"#).unwrap();
+    std::fs::write(d.join("radial.json"), r#"{"slices":[]}"#).unwrap();
+    std::fs::create_dir_all(d.join("default")).unwrap();
+    std::fs::write(d.join("default").join("trackpad.json"), "{}").unwrap();
+    for p in ["ov", "full"] {
+        std::fs::create_dir_all(d.join("g1").join("presets").join(p)).unwrap();
+    }
+    std::fs::write(d.join("g1").join("presets").join("ov").join("overrides.json"), r#"{"bindings":[]}"#).unwrap();
+    std::fs::write(d.join("g1").join("presets").join("full").join("bindings.json"), "{}").unwrap();
+
+    let mut lib: Library = JsonStore::read(&d.join("library.json"));
+    assert!(setup::migrate_old(&d, &mut lib, text, "2026-12-04").unwrap());
+    let old = d.join("old-2026-12-04");
+    for f in ["overrides.json", "radial.json", "default/trackpad.json", "g1/presets/ov/overrides.json", "presets.json"] {
+        assert!(old.join(f).exists(), "{f} kept in old-<date>");
+    }
+    for f in ["overrides.json", "radial.json", "default", "g1/presets/ov"] {
+        assert!(!d.join(f).exists(), "{f} no longer in use");
+    }
     let game = lib.game("g1").unwrap();
-    assert_eq!(game.presets.len(), 1);
-    let p = &game.presets[0];
-    assert_eq!((p.name.as_str(), p.kind, game.active_preset.as_deref()), (BUTTONS_PRESET, PresetKind::Overlay, Some(p.id.as_str())));
-    // The preset is the app-wide game changes plus the button: what the game uses from now on.
-    let Use::Overlay(o) = g.resolve(Some(game), game.active_preset.as_deref(), "") else { panic!("overlay expected") };
-    assert_eq!(o.overrides.virtual_pad, Some(false));
-    assert_eq!(o.overrides.bindings, vec![press("A", "Key:Space")]);
-    assert!(g.overrides.get().bindings.is_empty(), "the app-wide game changes are untouched");
-    // Its other settings keep following "In games": a later change there reaches the game.
-    g.overrides.update(|v| v.right.edge_spin = Some(0.0));
-    let game = g.lib.get().game("g1").unwrap().clone();
-    let Use::Overlay(o) = g.resolve(Some(&game), game.active_preset.as_deref(), "") else { panic!("overlay expected") };
-    assert_eq!((o.overrides.right.edge_spin, o.overrides.bindings.len()), (Some(0.0), 1));
-    // Once the game gets its own settings, it stops following (its buttons are kept).
-    let pid = game.active_preset.clone().unwrap();
-    let mut own = g.overrides_of(Some("g1"), Some(&pid));
-    own.follow = false;
-    own.virtual_pad = Some(true);
-    g.write_overrides("g1", &pid, &own).unwrap();
-    g.overrides.update(|v| v.virtual_pad = Some(false));
-    let o = g.overrides_of(Some("g1"), Some(&pid));
-    assert_eq!((o.virtual_pad, o.bindings.len()), (Some(true), 1));
-
-    // The next change goes into the same preset; a reset empties it.
-    g.edit_buttons("g1", |o| o.set_binding(press("B", "Y"))).unwrap();
-    assert_eq!(g.lib.get().game("g1").unwrap().presets.len(), 1);
-    assert_eq!(g.buttons_of("g1").unwrap().2.len(), 2);
-    g.edit_buttons("g1", |o| {
-        o.reset_binding("A", 0);
-        Ok(())
-    })
-    .unwrap();
-    assert_eq!(g.buttons_of("g1").unwrap().2, vec![press("B", "Y")]);
-
-    // A game on an older full-copy preset: refused, nothing written.
-    g.lib.update(|l| {
-        let x = l.game_mut("g1").unwrap();
-        x.presets.push(PresetMeta { id: "full".into(), name: "Old".into(), color: None, kind: PresetKind::Full });
-        x.active_preset = Some("full".into());
-    });
-    assert!(g.edit_buttons("g1", |o| o.set_binding(press("A", "X"))).is_err());
-    assert!(g.buttons_of("unknown").is_err());
+    assert_eq!(game.presets.iter().map(|p| p.id.as_str()).collect::<Vec<_>>(), ["full"], "full presets stay");
+    assert!(d.join("g1").join("presets").join("full").join("bindings.json").exists());
+    assert_eq!(game.active_preset, None, "it used a removed one: back to its own setup");
+    assert_eq!(lib.version, LIBRARY_VERSION);
+    // Once only.
+    assert!(!setup::migrate_old(&d, &mut lib, text, "2026-12-05").unwrap());
+    assert!(!d.join("old-2026-12-05").exists());
+    // A fresh install: nothing to move, no old-<date> folder.
+    let fresh = crate::store::test_dir("games-migrate-fresh");
+    let mut lib = Library::default();
+    assert!(setup::migrate_old(&fresh, &mut lib, "", "2026-12-04").unwrap());
+    assert!(!fresh.join("old-2026-12-04").exists());
+    assert_eq!(setup::today().len(), 10);
     let _ = std::fs::remove_dir_all(&d);
+    let _ = std::fs::remove_dir_all(&fresh);
 }
 
 #[test]
-fn shared_presets_with_button_remaps_lose_launches_unless_kept() {
-    let d = crate::store::test_dir("games-buttons-import");
-    let names = ["bindings"];
-    let text = r#"{"studio_preset":1,"name":"Shared","files":{"overrides":{"bindings":[
-        {"from":"R4","activators":[{"outputs":["Run:calc.exe"]}]},
-        {"from":"A","activators":[{"outputs":["Key:Space"]}]}]}}}"#;
-    assert_eq!(preset_launches(text, &names).unwrap().len(), 1);
-    let (_, _, kind) = unpack(text, &d.join("p"), &names, false).unwrap();
-    assert_eq!(kind, PresetKind::Overlay);
-    let o = JsonStore::<GameOverrides>::read(&d.join("p").join("overrides.json"));
-    assert_eq!(o.bindings, vec![press("A", "Key:Space")], "R4 is left to the profile");
-    let _ = std::fs::remove_dir_all(&d);
-}
-
-#[test]
-fn controller_page_edits_go_to_the_game_only_when_scoped() {
-    use crate::features::remap::BindingStore;
-    use std::sync::Mutex;
-    let d = crate::store::test_dir("games-buttons-scope");
-    let g = games_at(&d);
-    g.lib.update(|l| l.games.push(Game { id: "g1".into(), name: "Toy Shire".into(), ..Default::default() }));
-    let store = Mutex::new(BindingStore::load(d.join("bindings.json")).unwrap());
-    let profile = |s: &Mutex<BindingStore>| s.lock().unwrap().actions().clone();
-    let game = |g: &Games| g.buttons_of("g1").unwrap().2;
-
-    // Not scoped: the profile's bindings, the game is left alone (no preset made).
-    assert!(!g.apply_edit(&store, None, ButtonEdit::Set(press("A", "Key:Space"))).unwrap());
-    assert_eq!(profile(&store).bindings, vec![press("A", "Key:Space")]);
-    assert!(g.lib.get().game("g1").unwrap().presets.is_empty());
-
-    // Scoped: the game's own remaps; the profile (and its file) are unchanged.
-    assert!(g.apply_edit(&store, Some("g1"), ButtonEdit::Set(press("A", "Key:KeyF"))).unwrap());
-    assert!(g.apply_edit(&store, Some("g1"), ButtonEdit::Set(press("B", "X"))).unwrap());
-    assert_eq!(game(&g), vec![press("A", "Key:KeyF"), press("B", "X")]);
-    assert_eq!(profile(&store).bindings, vec![press("A", "Key:Space")]);
-    assert_eq!(BindingStore::load(d.join("bindings.json")).unwrap().actions(), &profile(&store));
-    // What the game runs: its own on top of the profile's.
-    let merged = profile(&store).layered(&game(&g));
-    assert_eq!(merged.binding("A", 0), Some(&press("A", "Key:KeyF")));
-
-    // A scoped remove puts the game's button back to the profile's; the profile keeps its own.
-    assert!(g.apply_edit(&store, Some("g1"), ButtonEdit::Remove { from: "A".into(), layer: 0 }).unwrap());
-    assert_eq!(game(&g), vec![press("B", "X")]);
-    assert_eq!(profile(&store).bindings, vec![press("A", "Key:Space")]);
-    // An unscoped remove is the profile's, the game keeps its own.
-    g.apply_edit(&store, None, ButtonEdit::Remove { from: "A".into(), layer: 0 }).unwrap();
-    assert!(profile(&store).bindings.is_empty());
-    assert_eq!(game(&g), vec![press("B", "X")]);
-
-    // Reset all: the game's remaps go, the profile is untouched.
-    g.apply_edit(&store, None, ButtonEdit::Set(press("Y", "Key:KeyQ"))).unwrap();
-    assert!(g.reset_buttons("g1").unwrap());
-    assert!(game(&g).is_empty());
-    assert_eq!(profile(&store).bindings, vec![press("Y", "Key:KeyQ")]);
-
-    // Nothing to reset in a game with no preset yet: nothing is made.
-    g.lib.update(|l| l.games.push(Game { id: "g2".into(), name: "Quiet Game".into(), ..Default::default() }));
-    assert!(!g.apply_edit(&store, Some("g2"), ButtonEdit::Remove { from: "A".into(), layer: 0 }).unwrap());
-    assert!(!g.reset_buttons("g2").unwrap());
-    assert!(g.lib.get().game("g2").unwrap().presets.is_empty());
-    // Bad bindings and unknown games are refused, in either scope.
-    assert!(g.apply_edit(&store, Some("g1"), ButtonEdit::Set(press("A", "Key:Nope"))).is_err());
-    assert!(g.apply_edit(&store, None, ButtonEdit::Set(press("A", "Key:Nope"))).is_err());
-    assert!(g.apply_edit(&store, Some("unknown"), ButtonEdit::Set(press("A", "X"))).is_err());
-    let _ = std::fs::remove_dir_all(&d);
+fn a_game_with_a_setup_survives_a_rescan_that_misses_it() {
+    let mut lib = Library::default();
+    let toy = Found { name: "Toy Shire".into(), exe: r"D:\Games\Toy Shire\Toy Shire.exe".into(), root: Some(r"D:\Games\Toy Shire".into()) };
+    lib.merge(r"D:\Games", vec![toy]);
+    lib.games[0].has_setup = true;
+    lib.merge(r"D:\Games", vec![]);
+    assert!(lib.games[0].missing, "kept, marked missing");
 }

@@ -174,20 +174,6 @@ impl ActionSet {
     pub fn binding(&self, from: &str, layer: u8) -> Option<&ButtonBinding> {
         self.bindings.iter().find(|b| b.from == from && b.layer == layer)
     }
-
-    /// This set with a game's own button remaps laid on top (`features::games::GameOverrides`
-    /// `bindings`): a game binding replaces this set's binding for the same button and layer;
-    /// every other binding, and every chord, stays as it is. A game binding with no activators
-    /// changes nothing (the button falls through to this set). Pure: nothing is saved.
-    pub fn layered(&self, game: &[ButtonBinding]) -> ActionSet {
-        let mut out = self.clone();
-        for g in game.iter().filter(|g| !g.activators.is_empty()) {
-            out.bindings.retain(|b| !(b.from == g.from && b.layer == g.layer));
-            out.bindings.push(g.clone());
-        }
-        out.normalize();
-        out
-    }
 }
 
 // ---------------------------------------------------------------- validation

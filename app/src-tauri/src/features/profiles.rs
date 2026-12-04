@@ -17,14 +17,12 @@
 //! old global `<feature>.json` is copied into every profile that has no copy yet (the global
 //! files are left as a backup).
 //!
-//! **Games.** While a game is in front the active profile normally stays in use and a small
-//! set of game changes ([`Overlay`], `features::games::GameOverrides`: virtual pad on,
-//! trackpads as sticks) is laid on top; [`set_overlay`] re-applies every follower so they can
-//! read it ([`overlay`]); the game's own button remaps, if it has any, are laid on the bindings
-//! store's game layer (`BindingStore::set_game_layer`). An older kind of per-game preset is a full *settings folder* used
-//! instead of the profile ([`Context`], [`enter_context`]: bindings and every follower point at
-//! that folder). Activating any profile leaves both. `active` always names the desktop profile,
-//! and [`ProfilesView::game`] says which game is on.
+//! **Games.** A game never builds on a desktop profile. While Game mode is on for a game (or its
+//! setup is open for editing), the game's own complete *settings folder* is used instead of the
+//! profile ([`Context`], [`enter_context`]: bindings and every follower point at that folder;
+//! see `features::games` for where those folders live). Nothing is laid on top of anything.
+//! Activating any profile leaves the game's folder. `active` always names the desktop profile,
+//! and [`ProfilesView::game`] says which game's setup is in use.
 
 use crate::features::remap::BindingStore;
 use crate::settings::SettingsFile;
@@ -99,40 +97,29 @@ pub struct Follower {
     pub summary: fn(&Path) -> Vec<String>,
 }
 
-/// A settings folder used instead of a profile slot (a game preset or the default game layout).
+/// A game's settings folder, used instead of a profile slot (the game's own setup or one of
+/// its presets).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Context {
     /// Holds `bindings.json` and the followers' `<name>.json`, like `profiles/<n>/`.
     pub dir: PathBuf,
     pub game_id: String,
     pub game_name: String,
-    /// None = the default game layout.
+    /// The game's main program (for "Controller games see: Automatic"; may be "").
+    pub exe: String,
+    /// None = the game's own setup; Some = one of its presets.
     pub preset_id: Option<String>,
     pub preset_name: String,
     pub color: Option<Rgbw>,
 }
 
-/// Game changes laid on top of the active profile while a game is in front.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Overlay {
-    pub game_id: String,
-    pub game_name: String,
-    /// None = the app-wide game changes; Some = this game's own preset (overlay kind).
-    pub preset_id: Option<String>,
-    pub preset_name: String,
-    pub overrides: crate::features::games::GameOverrides,
-}
-
-/// What the UI shows while a game is on.
+/// What the UI shows while a game's setup is in use (edits save to that setup).
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct ContextView {
     pub game_id: String,
     pub game_name: String,
     pub preset_id: Option<String>,
     pub preset_name: String,
-    /// True: the profile is in use with game changes on top (edits save to the profile).
-    /// False: a game's full preset folder is in use (edits save to that preset).
-    pub overlay: bool,
 }
 
 /// Managed state: the profiles file plus the folder the per-profile files live in.
@@ -141,7 +128,6 @@ pub struct Profiles {
     file: JsonStore<ProfilesFile>,
     followers: Mutex<Vec<Follower>>,
     context: Mutex<Option<Context>>,
-    overlay: Mutex<Option<Overlay>>,
 }
 
 impl Profiles {
@@ -149,7 +135,7 @@ impl Profiles {
     pub fn open(dir: &Path) -> Result<Self> {
         let path = dir.join("profiles.json");
         let first_run = !path.exists();
-        let p = Self { dir: dir.to_owned(), file: JsonStore::at(path), followers: Mutex::new(Vec::new()), context: Mutex::new(None), overlay: Mutex::new(None) };
+        let p = Self { dir: dir.to_owned(), file: JsonStore::at(path), followers: Mutex::new(Vec::new()), context: Mutex::new(None) };
         if first_run {
             let old = dir.join("bindings.json");
             let new = p.bindings_path(0);
@@ -190,27 +176,8 @@ impl Profiles {
     /// Uses `ctx`'s folder: points `store` at its bindings (followers are reloaded by the caller).
     pub fn enter(&self, ctx: Context, store: &mut BindingStore) -> Result<()> {
         store.switch_to(ctx.dir.join("bindings.json"))?;
-        *self.overlay.lock().unwrap() = None;
         *self.context.lock().unwrap() = Some(ctx);
         Ok(())
-    }
-
-    /// Game changes on top of the active profile (None = off). Leaves a full-preset context
-    /// first, pointing `store` back at the profile (followers are reloaded by the caller). The
-    /// game's own button remaps go on the store's game layer (the profile's file is untouched).
-    pub fn lay(&self, overlay: Option<Overlay>, store: &mut BindingStore) -> Result<()> {
-        if self.context.lock().unwrap().is_some() {
-            store.switch_to(self.bindings_path(self.active()))?;
-            *self.context.lock().unwrap() = None;
-        }
-        store.set_game_layer(overlay.as_ref().map(|o| o.overrides.bindings.clone()).unwrap_or_default());
-        *self.overlay.lock().unwrap() = overlay;
-        Ok(())
-    }
-
-    /// The game changes on top of the profile, if a game is on.
-    pub fn current_overlay(&self) -> Option<Overlay> {
-        self.overlay.lock().unwrap().clone()
     }
 
     /// File names (stems) of every per-folder setting: bindings plus each follower.
@@ -285,7 +252,6 @@ impl Profiles {
         Self::check(index)?;
         store.switch_to(self.bindings_path(index))?;
         *self.context.lock().unwrap() = None; // a profile means the desktop: leave any game
-        *self.overlay.lock().unwrap() = None;
         self.file.update(|f| f.active = index);
         Ok(())
     }
@@ -337,11 +303,7 @@ impl Profiles {
                 extras: p.extras,
             })
             .collect();
-        let game = match (ctx, self.current_overlay()) {
-            (Some(c), _) => Some(ContextView { game_id: c.game_id, game_name: c.game_name, preset_id: c.preset_id, preset_name: c.preset_name, overlay: false }),
-            (None, Some(o)) => Some(ContextView { game_id: o.game_id, game_name: o.game_name, preset_id: o.preset_id, preset_name: o.preset_name, overlay: true }),
-            (None, None) => None,
-        };
+        let game = ctx.map(|c| ContextView { game_id: c.game_id, game_name: c.game_name, preset_id: c.preset_id, preset_name: c.preset_name });
         ProfilesView { active: f.active, profiles, channel_max: LED_CHANNEL_MAX, game }
     }
 }
@@ -363,7 +325,7 @@ pub struct ProfilesView {
     pub active: usize,
     pub profiles: Vec<ProfileInfo>,
     pub channel_max: u8,
-    /// A game preset / the default game layout is in use instead of `active`.
+    /// A game's setup is in use instead of `active`.
     pub game: Option<ContextView>,
 }
 
@@ -399,20 +361,19 @@ pub fn on_connect(app: &AppHandle, dev: &HidDevice) {
     }
 }
 
-/// True while a game is on (game changes on the profile, or a game's full preset).
+/// True while a game's setup is in use (Game mode on, or the setup open for editing).
 pub fn in_game(app: &AppHandle) -> bool {
-    app.try_state::<Profiles>().is_some_and(|p| p.context.lock().unwrap().is_some() || p.overlay.lock().unwrap().is_some())
+    app.try_state::<Profiles>().is_some_and(|p| p.context.lock().unwrap().is_some())
 }
 
-/// The id of the game on now (game changes or a full preset), if any.
+/// The id of the game whose setup is in use, if any.
 pub fn game_id(app: &AppHandle) -> Option<String> {
-    let p = app.try_state::<Profiles>()?;
-    p.context().map(|c| c.game_id).or_else(|| p.current_overlay().map(|o| o.game_id))
+    app.try_state::<Profiles>()?.context().map(|c| c.game_id)
 }
 
-/// The game changes on top of the active profile, if a game is on that way.
-pub fn overlay(app: &AppHandle) -> Option<Overlay> {
-    app.try_state::<Profiles>().and_then(|p| p.current_overlay())
+/// The game setup in use, if any.
+pub fn game_context(app: &AppHandle) -> Option<Context> {
+    app.try_state::<Profiles>()?.context()
 }
 
 /// Runs one change of what is in use (`change` gets the profiles and the locked bindings
@@ -442,11 +403,6 @@ fn change(app: &AppHandle, change: impl FnOnce(&Profiles, &mut BindingStore) -> 
 /// hand it to [`confirm`] on the reader thread, or to [`finish`] in a command.
 pub fn switch(app: &AppHandle, index: usize) -> Result<Option<Rgbw>> {
     change(app, |p, store| p.activate(index, store))
-}
-
-/// Lays game changes on the active profile (None = take them off).
-pub fn set_overlay(app: &AppHandle, overlay: Option<Overlay>) -> Result<Option<Rgbw>> {
-    change(app, |p, store| p.lay(overlay, store))
 }
 
 /// Uses a game context: bindings and every follower switch to its folder.
@@ -734,39 +690,47 @@ mod tests {
     fn a_game_context_redirects_settings_and_a_profile_leaves_it() {
         let (d, p, mut store) = opened("profiles-context");
         store.set("L4", "X").unwrap(); // profile 1
-        let dir = d.join("games").join("abc").join("presets").join("p1");
-        let ctx = Context { dir: dir.clone(), game_id: "abc".into(), game_name: "Toy Shire".into(), preset_id: Some("p1".into()), preset_name: "Camera fast".into(), color: None };
+        let dir = d.join("games").join("abc").join("setup");
+        let ctx = Context { dir: dir.clone(), game_id: "abc".into(), game_name: "Toy Shire".into(), exe: String::new(), preset_id: None, preset_name: "Game setup".into(), color: None };
         p.enter(ctx.clone(), &mut store).unwrap();
         assert_eq!(p.active_settings_path("trackpad"), dir.join("trackpad.json"));
-        assert_eq!(store.len(), 0, "the preset's own bindings");
+        assert_eq!(store.len(), 0, "the game's own bindings, nothing from the profile");
         store.set("R4", "A").unwrap();
         assert!(dir.join("bindings.json").exists());
         let v = p.view(&store);
-        assert_eq!(v.game.as_ref().map(|g| g.preset_name.as_str()), Some("Camera fast"));
+        assert_eq!(v.game.as_ref().map(|g| g.game_name.as_str()), Some("Toy Shire"));
         assert_eq!(v.profiles[0].remaps, 1, "profile 1 still counts its own remaps");
-        // Game changes on the profile instead: back to the profile's own files, context gone.
-        let ov = Overlay { game_id: "abc".into(), game_name: "Toy Shire".into(), preset_id: None, preset_name: "Game changes".into(), overrides: Default::default() };
-        p.lay(Some(ov.clone()), &mut store).unwrap();
-        assert!(p.context().is_none() && p.current_overlay().is_some());
-        assert_eq!(store.all(), [("L4", "X")], "the profile's own remaps");
-        assert_eq!(p.active_settings_path("trackpad"), p.settings_path(0, "trackpad"));
-        assert!(p.view(&store).game.is_some_and(|g| g.overlay));
-        // The game's own button remaps go on top of the profile's while it is on, and off again.
-        let mut with_buttons = Overlay { game_id: "abc".into(), game_name: "Toy Shire".into(), preset_id: Some("b".into()), preset_name: "This game's buttons".into(), overrides: Default::default() };
-        with_buttons.overrides.bindings = vec![crate::features::actions::ButtonBinding { from: "L4".into(), layer: 0, activators: vec![crate::features::actions::Activator::press(vec!["Y".into()])] }];
-        p.lay(Some(with_buttons), &mut store).unwrap();
-        assert_eq!(store.effective().binding("L4", 0).unwrap().activators[0].outputs, vec!["Y".to_string()]);
-        assert_eq!(store.all(), [("L4", "X")], "the profile's own file is unchanged");
-        p.lay(None, &mut store).unwrap();
-        assert!(store.game_layer().is_empty());
-        p.lay(Some(ov.clone()), &mut store).unwrap();
-        p.enter(ctx, &mut store).unwrap();
-        assert!(p.current_overlay().is_none(), "a full preset replaces the game changes");
-        // Using a profile leaves the game context; the profile's files are untouched.
+        // Using a profile leaves the game; the profile's files are untouched.
         p.activate(0, &mut store).unwrap();
-        assert!(p.context().is_none() && p.current_overlay().is_none());
+        assert!(p.context().is_none());
         assert_eq!(store.all(), [("L4", "X")]);
         assert_eq!(p.active_settings_path("trackpad"), p.settings_path(0, "trackpad"));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_desktop_profile_change_never_reaches_a_game() {
+        let (d, p, mut store) = opened("profiles-separate");
+        let dir = d.join("games").join("abc").join("setup");
+        let ctx = Context { dir: dir.clone(), game_id: "abc".into(), game_name: "Toy Shire".into(), exe: String::new(), preset_id: None, preset_name: "Game setup".into(), color: None };
+        p.enter(ctx.clone(), &mut store).unwrap();
+        store.set("A", "B").unwrap(); // the game's
+        // Back on the desktop the profile changes: a remap and a follower's file.
+        p.activate(0, &mut store).unwrap();
+        store.set("A", "Key:Space").unwrap();
+        store.set("L4", "X").unwrap();
+        std::fs::create_dir_all(p.settings_path(0, "gyro").parent().unwrap()).unwrap();
+        std::fs::write(p.settings_path(0, "gyro"), r#"{"enabled":true}"#).unwrap();
+        // The game again: exactly its own, nothing of the profile's.
+        p.enter(ctx, &mut store).unwrap();
+        assert_eq!(store.all(), [("A", "B")]);
+        assert!(!p.active_settings_path("gyro").exists());
+        // And the other way round: the game's edit didn't reach the profile.
+        store.set("R5", "Y").unwrap();
+        p.activate(0, &mut store).unwrap();
+        let mut all = store.all();
+        all.sort();
+        assert_eq!(all, [("A", "Key:Space"), ("L4", "X")]);
         let _ = std::fs::remove_dir_all(&d);
     }
 }
