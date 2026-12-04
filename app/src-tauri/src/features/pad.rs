@@ -111,16 +111,18 @@ fn apply_profile(app: &AppHandle) {
     if let Some(out) = app.try_state::<PadOutput>() {
         out.0.store(on, Ordering::Relaxed);
     }
+    let xinput = overlay.is_some_and(|o| o.overrides.xinput);
     if let Some(x) = app.try_state::<PadXInput>() {
-        x.0.store(overlay.is_some_and(|o| o.overrides.xinput), Ordering::Relaxed);
+        x.0.store(xinput, Ordering::Relaxed);
     }
     // Without the driver the controller's built-in mouse stays on.
     let available = availability().0;
     if let Some(n) = app.try_state::<super::DeviceNeeds>() {
         n.set("virtual_pad", super::Need::LizardOff, on && available);
     }
-    // Hide the real controller from games only when a virtual one can take its place.
-    hints::set(on && available);
+    // Hide the real controller from games only when a virtual one can take its place; give older
+    // SDL games the Steam pad's layout unless the pad is the Xbox one.
+    hints::set(hints::Hints::new(on && available, !xinput));
     set_status(app, |s| {
         s.enabled = on;
         if !on {
@@ -551,12 +553,12 @@ impl PadSlot {
 
 /// From `system::shutdown` on exit: games started later see the real controller again.
 pub fn on_exit() {
-    hints::set_now(false);
+    hints::set_now(hints::Hints::OFF);
 }
 
 /// `studio.exe --cleanup-hints` (the uninstaller runs it): removes what a killed Studio left behind.
 pub fn clear_hints() {
-    hints::set_now(false);
+    hints::set_now(hints::Hints::OFF);
 }
 
 #[path = "pad_hints.rs"]
