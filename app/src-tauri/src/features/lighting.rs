@@ -38,6 +38,27 @@ pub fn on_connect(app: &AppHandle, dev: &hidapi::HidDevice) {
     }
 }
 
+/// Reader thread, every 2 s: re-sends the colour override flag and the saved brightness. The
+/// controller sometimes drops both back to its own look without the link going quiet (seen
+/// 2026-12-04 over the puck: override 1 -> 0 and brightness 29 -> 50 -> 100 while the stored
+/// colour stayed), and nothing else would notice until the next reconnect. Settings only (one
+/// small report, no reply): the colour itself survived, and it is re-sent on every connect and
+/// change. Nothing is sent when Studio leaves the LED to the controller.
+pub fn keep(app: &AppHandle, dev: &hidapi::HidDevice) {
+    let brightness = app.state::<SettingsFile>().with(|s| s.lighting.brightness);
+    let show = crate::features::profiles::led_color(app).is_some();
+    let mut s = Vec::with_capacity(2);
+    if show {
+        s.push((setting::RGBW_LED_OVERRIDE, 1));
+    }
+    if let Some(b) = brightness {
+        s.push((setting::LED_USER_BRIGHTNESS, b.min(100) as u16));
+    }
+    if !s.is_empty() {
+        let _ = commands::set_settings(dev, &s);
+    }
+}
+
 #[tauri::command]
 pub async fn get_lighting(app: AppHandle) -> Result<LightingState, String> {
     let saved = app.state::<SettingsFile>().with(|s| s.lighting);

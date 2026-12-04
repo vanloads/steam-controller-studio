@@ -508,6 +508,11 @@ fn own_color_of(profiles: &Profiles) -> Option<Rgbw> {
     }
 }
 
+/// The colour the LED should show now (None = the controller's own), for the lighting keep-alive.
+pub fn led_color(app: &AppHandle) -> Option<Rgbw> {
+    app.try_state::<Profiles>().and_then(|p| effective_color(app, &p))
+}
+
 /// The active profile's colour, or else the Lighting tab's saved colour.
 fn effective_color(app: &AppHandle, profiles: &Profiles) -> Option<Rgbw> {
     own_color_of(profiles).or_else(|| app.try_state::<SettingsFile>().and_then(|s| s.with(|s| s.lighting.color)))

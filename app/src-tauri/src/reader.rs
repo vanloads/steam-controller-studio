@@ -560,6 +560,7 @@ fn read_until_lost(app: &AppHandle, devs: &[(device::Endpoint, HidDevice)], send
                 link.drain(&devs[i].1);
                 if needs_sent_at.is_none_or(|t| t.elapsed() >= Duration::from_secs(2)) {
                     needs.maintain(&devs[i].1);
+                    crate::features::lighting::keep(app, &devs[i].1);
                     needs_sent_at = Some(Instant::now());
                 }
             }
