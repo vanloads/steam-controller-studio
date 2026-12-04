@@ -113,7 +113,7 @@ pub struct PadSettings {
     pub camera_glide: f32 = 0.3,
     /// Camera: smallest deflection a moving thumb gives (0..=0.5), to get past games' own dead zone.
     pub camera_min: f32 = 0.15,
-    /// Camera: tilt kept while the thumb rests on the pad's rim after a swipe (0 = off, ..=1).
+    /// Camera: tilt toward the thumb while it is on the pad's rim, like a held stick (0 = off, ..=1).
     pub edge_spin: f32 = 0.5,
     /// What pressing the pad does in Joystick mode: "auto" = the stick's click (L3 / R3), a
     /// controller button id ("A", "L3", ...), a `Key:` / `Mouse:` id, or "" for nothing.

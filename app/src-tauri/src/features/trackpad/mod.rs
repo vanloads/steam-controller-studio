@@ -781,49 +781,32 @@ mod tests {
     }
 
     #[test]
-    fn trackpad_camera_keeps_turning_while_the_thumb_rests_on_the_rim() {
+    fn trackpad_camera_edge_points_from_the_centre_to_the_thumb() {
         let s = PadSettings { edge_spin: 0.5, ..stick_pad(StickStyle::Camera) };
         let mut e = Engine::default();
-        let stick = |e: &mut Engine, x: f32, y: f32| e.step(&s, at(x * FULL, y * FULL), DT).stick.unwrap();
-        // Swipe right onto the rim, then rest there: keeps turning right at the edge-spin tilt.
-        for i in 0..30 {
-            stick(&mut e, 0.1 + i as f32 * 0.025, 0.0);
-        }
-        let mut held = (0.0, 0.0);
-        for _ in 0..200 {
-            held = stick(&mut e, 0.85, 0.0);
-        }
-        assert!((held.0 - 0.5).abs() < 1e-3 && held.1.abs() < 1e-3, "{held:?}");
-        // Slide up along the rim: the turn follows the slide.
-        for i in 0..20 {
-            stick(&mut e, 0.85, i as f32 * 0.02);
-        }
-        for _ in 0..100 {
-            held = stick(&mut e, 0.85, 0.38);
-        }
-        assert!(held.1 > 0.45 && held.0.abs() < 0.1, "steers up: {held:?}");
-        // Back inside the rim: stops like before.
-        for _ in 0..100 {
-            held = stick(&mut e, 0.3, 0.0);
-        }
-        assert_eq!(held, (0.0, 0.0));
-        // Lifting stops it.
-        e.step(&s, LIFTED, DT);
-        // A thumb put down on the rim without a swipe does nothing.
-        for _ in 0..100 {
-            held = stick(&mut e, -0.9, 0.0);
-        }
-        assert_eq!(held, (0.0, 0.0));
-        // Off (0): resting on the rim stops as before.
+        let stick = |e: &mut Engine, x: f32, y: f32| {
+            let mut v = (0.0, 0.0);
+            for _ in 0..100 {
+                v = e.step(&s, at(x * FULL, y * FULL), DT).stick.unwrap();
+            }
+            v
+        };
+        let near = |v: (f32, f32), w: (f32, f32)| (v.0 - w.0).abs() < 1e-3 && (v.1 - w.1).abs() < 1e-3;
+        // Thumb resting on the rim: held like a joystick toward the thumb, diagonals included.
+        assert!(near(stick(&mut e, 0.85, 0.0), (0.5, 0.0)));
+        let d = 0.5 * std::f32::consts::FRAC_1_SQRT_2;
+        assert!(near(stick(&mut e, -0.65, 0.65), (-d, d)), "up-left");
+        assert!(near(stick(&mut e, 0.0, -0.9), (0.0, -0.5)), "down");
+        // Inside the rim: stops when the thumb stops, as before.
+        assert_eq!(stick(&mut e, 0.3, 0.2), (0.0, 0.0));
+        // Off (0): the rim does nothing.
         let off = PadSettings { edge_spin: 0.0, ..s.clone() };
         let mut e = Engine::default();
-        for i in 0..30 {
-            e.step(&off, at((0.1 + i as f32 * 0.025) * FULL, 0.0), DT);
+        let mut v = (1.0, 1.0);
+        for _ in 0..100 {
+            v = e.step(&off, at(0.85 * FULL, 0.0), DT).stick.unwrap();
         }
-        for _ in 0..200 {
-            held = e.step(&off, at(0.85 * FULL, 0.0), DT).stick.unwrap();
-        }
-        assert_eq!(held, (0.0, 0.0));
+        assert_eq!(v, (0.0, 0.0));
     }
 
     #[test]
