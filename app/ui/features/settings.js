@@ -19,6 +19,11 @@
         <label class="switch"><span>Navigate with the controller<small class="set-sub">D-pad moves, A selects, B goes back to the menu,
           LB and RB switch between a page's tabs. Off while you remap a button.</small></span>
           <input type="checkbox" id="set-padnav"></label>
+        <label class="switch"><span>Remap from inside a game<small class="set-sub">In a game with Game mode on, this
+          brings the Studio to the front to change that game's buttons with the controller. Press it again to go back.</small></span>
+          <select id="sys-ingame" aria-label="Button for remapping from inside a game">
+            <option value="Y">Steam + Y</option><option value="X">Steam + X</option><option value="B">Steam + B</option>
+            <option value="A">Steam + A</option><option value="">Off</option></select></label>
       </section>
       <section class="card">
         <h2>Start-up and tray</h2>
@@ -239,6 +244,7 @@
     q("#sys-minimized").disabled = !sys.autostart;
     q("#sys-close-tray").checked = sys.close_to_tray;
     q("#sys-notices").checked = sys.notices;
+    q("#sys-ingame").value = sys.in_game_button ?? "";
     q("#sys-auto-sub").textContent = sys.autostart_elsewhere
       ? `${Studio.linux ? "Your desktop" : "Windows"} currently starts another copy (${sys.autostart_elsewhere}). Turn this on to start this one instead.`
       : "Starts when you sign in, so your remaps work without opening the Studio first.";
@@ -266,7 +272,8 @@
   for (const [id, key] of [["#sys-minimized", "start_minimized"], ["#sys-close-tray", "close_to_tray"], ["#sys-notices", "notices"]]) {
     q(id).addEventListener("change", async (e) => {
       if (!sys) return;
-      const settings = { start_minimized: sys.start_minimized, close_to_tray: sys.close_to_tray, notices: sys.notices, [key]: e.target.checked };
+      const settings = { start_minimized: sys.start_minimized, close_to_tray: sys.close_to_tray, notices: sys.notices,
+        in_game_button: sys.in_game_button ?? null, [key]: e.target.checked };
       try {
         sys = await Studio.invoke("set_system_settings", { settings });
       } catch (err) {
@@ -275,6 +282,17 @@
       renderSystem();
     });
   }
+
+  q("#sys-ingame").addEventListener("change", async (e) => {
+    if (!sys) return;
+    const settings = { start_minimized: sys.start_minimized, close_to_tray: sys.close_to_tray, notices: sys.notices, in_game_button: e.target.value || null };
+    try {
+      sys = await Studio.invoke("set_system_settings", { settings });
+    } catch (err) {
+      say("#sys-status", `Couldn't save that: ${err}`, true);
+    }
+    renderSystem();
+  });
 
   // ---------------------------------------------------------------- emulator server (opt-in)
 

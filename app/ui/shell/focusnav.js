@@ -3,10 +3,14 @@
 // the controller itself drives it: D-pad moves, A activates, B goes back to the menu, LB / RB step
 // through a page's sub-pages (the tabs in the top bar, see core.js). That part is
 // opt-in (Settings), because on the Controller page your presses are meant to light up the 3D model,
-// not click things. Works in both looks; the Steam-style focus ring itself lives in steam.css.
+// not click things. While the Studio is in front of a game to remap it (Steam + Y, gameremap.js)
+// it is on whatever the setting says (`force`), and a page may take B for itself (`onBack`).
+// Works in both looks; the Steam-style focus ring itself lives in steam.css.
 (() => {
   const KEY = "studio.padnav";
   let padNav = false;
+  let forced = false;  // on for now, without changing the saved setting
+  let onBack = null;   // () => true when the page handled B
   try { padNav = localStorage.getItem(KEY) === "1"; } catch {}
 
   const FOCUSABLE = 'button:not(:disabled), [href], input:not([type=hidden]):not(:disabled), select:not(:disabled), textarea, summary, [tabindex]:not([tabindex="-1"])';
@@ -69,7 +73,7 @@
   function onPad(state) {
     const was = held;
     held = state.buttons ?? [];
-    if (!padNav) return; // the usual case: nothing more to do for a controller report
+    if (!padNav && !forced) return; // the usual case: nothing more to do for a controller report
     const fresh = held.filter((b) => !was.includes(b));
     // Only while the Studio is in front, and never during a remap (presses are the input there).
     if (!fresh.length || !document.hasFocus() || document.querySelector(".prompt.active")) return;
@@ -87,6 +91,7 @@
       } else if (b === "A" && cur && cur !== document.body) {
         cur.click();
       } else if (b === "B") {
+        if (onBack?.()) continue;
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
         focusMenu();
       }
@@ -98,5 +103,10 @@
     move,
     get pad() { return padNav; },
     set pad(on) { padNav = !!on; try { localStorage.setItem(KEY, on ? "1" : "0"); } catch {} },
+    /** Controller navigation on for now, whatever the setting (false = back to the setting). */
+    set force(on) { forced = !!on; },
+    get force() { return forced; },
+    /** B on the controller asks this first; it returns true when it handled B. */
+    set onBack(fn) { onBack = fn; },
   };
 })();

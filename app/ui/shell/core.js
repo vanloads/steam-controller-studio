@@ -32,7 +32,8 @@ window.Studio = (() => {
         title: "Haptic audio" },
     ]],
     ["Library", [
-      { id: "games-view", icon: "sports_esports", label: "Games" },
+      { id: "games-view", icon: "sports_esports", label: "Games",
+        sub: [["games-view", "Games"], ["gameremap-view", "Game buttons"]] },
       { id: "profiles-view", icon: "switch_account", label: "Profiles",
         sub: [["profiles-view", "Profiles"], ["import-view", "Import from Steam"]] },
       { id: "skinmaker-view", icon: "format_paint", label: "Skins", badge: "Untested", title: "Skin Maker" },

@@ -421,6 +421,7 @@
         <div class="gm-new"><button data-act="import-ok"><span class="icon">file_open</span>Import</button>
         <button class="ghost" data-act="import-cancel">Cancel</button></div></div>` : ""}
       <div class="gm-actions">
+        <button data-act="buttons"><span class="icon">gamepad</span>Buttons for this game</button>
         <button data-act="exe" class="${x.exe ? "" : "primary"}"><span class="icon">swap_horiz</span>${x.exe ? "Change program" : "Choose program"}</button>
         <button data-act="hide">${x.hidden ? "Show in the list" : "Hide"}</button>
         <button data-act="never">${x.not_a_game ? "It is a game" : "Not a game"}</button>
@@ -605,7 +606,8 @@
     } else if (d.act === "exe" && x) {
       const exe = await run(() => invoke("pick_game_path", { folder: false }));
       if (exe) act(() => invoke("set_game_exe", { id: x.id, exe }), "Program changed.");
-    } else if (d.act === "hide" && x) act(() => invoke("set_game_hidden", { id: x.id, hidden: !x.hidden }));
+    } else if (d.act === "buttons" && x) window.GameRemap?.open(x.id);
+    else if (d.act === "hide" && x) act(() => invoke("set_game_hidden", { id: x.id, hidden: !x.hidden }));
     else if (d.act === "never" && x) setNever(x, !x.not_a_game);
     else if (d.si && x) act(() => invoke("set_steam_input_choice", { id: x.id, choice: d.si }), d.si === "steam"
       ? "Steam handles this game: the Studio stays out of it while Game mode is on for it." : "The Studio handles this game.");

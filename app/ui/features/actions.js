@@ -376,6 +376,7 @@ window.ActionsUI = (() => {
    * Builds the panel. `hooks`:
    *   label(id)       short button name
    *   only            show just this kind, without the kind buttons (the radial menu's macro editor)
+   *   kinds           the kinds offered (ids from KINDS; default all)
    *   onKind(kind)    a kind was picked
    *   onPick(outputs) a chip was clicked: a profile, sound or shortcut (same as pressing a target)
    *   onSave()        "Save" clicked (macro and layer kinds)
@@ -392,7 +393,7 @@ window.ActionsUI = (() => {
     </div>`);
     const kinds = root.querySelector(".act-kinds");
     const opts = root.querySelector(".act-opts");
-    for (const [id, text, icon] of KINDS) {
+    for (const [id, text, icon] of KINDS.filter(([k]) => !hooks.kinds || hooks.kinds.includes(k))) {
       const b = el(`<button type="button" data-kind="${id}"><span class="icon">${icon}</span>${text}</button>`);
       b.onclick = () => setKind(id);
       kinds.append(b);

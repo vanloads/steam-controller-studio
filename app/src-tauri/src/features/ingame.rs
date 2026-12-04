@@ -89,6 +89,8 @@ enum Was {
     Hidden,
     Minimized,
     Open,
+    /// It was the window in front already (the combo was pressed in the Studio): left as it is.
+    Front,
 }
 
 #[derive(Debug, Clone)]
@@ -197,11 +199,15 @@ fn come_forward(app: &AppHandle) {
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
         let was = window_state(&handle);
+        let studio = studio_window(&handle);
         if let Some(r) = handle.state::<InGame>().remote.lock().unwrap().as_mut() {
             r.was = was;
+            if studio.is_some_and(|h| h == r.window) {
+                (r.window, r.was) = (0, Was::Front);
+            }
         }
         super::system::show_main(&handle);
-        if let Some(h) = studio_window(&handle) {
+        if let Some(h) = studio {
             win::bring_to_front(h);
         }
         let _ = handle.emit(EVENT, view(&handle));
@@ -241,7 +247,7 @@ fn back(app: &AppHandle) {
                 Was::Open if r.window == 0 => {
                     let _ = w.minimize();
                 }
-                Was::Open => {}
+                Was::Open | Was::Front => {}
             }
         }
         let _ = handle.emit(EVENT, RemoteView::default());
