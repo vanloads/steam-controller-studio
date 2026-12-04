@@ -6,8 +6,8 @@
 //! profile's bindings as always.
 //!
 //! They live in the game changes (`GameOverrides::bindings`) of the game's own overlay preset,
-//! which is made (and picked) the first time a button is changed for that game: a copy of the
-//! app-wide game changes named [`BUTTONS_PRESET`]. While the game is on they are laid over the
+//! which is made (and picked) the first time a button is changed for that game, named
+//! [`BUTTONS_PRESET`]; its other settings keep following the app-wide game changes. While the game is on they are laid over the
 //! profile's bindings (`profiles::Profiles::lay`); buttons without one keep the profile's. The
 //! profile itself is never changed here. A game set to an older full-copy preset has its own
 //! complete bindings already, edited on the Controller page while it is in use, so it is
@@ -73,8 +73,9 @@ impl Games {
         }
     }
 
-    /// The game's own overlay preset for button changes, made and picked the first time (a copy
-    /// of the app-wide game changes, so nothing else about the game changes). Returns its id.
+    /// The game's own overlay preset for button changes, made and picked the first time. Its
+    /// other settings keep following the app-wide game changes (`follow`), so nothing else
+    /// about the game changes. Returns its id.
     pub fn ensure_buttons_preset(&self, game_id: &str) -> Result<String, String> {
         let mut lib = self.lib.get();
         let entry = lib.game_mut(game_id)?;
@@ -85,7 +86,7 @@ impl Games {
             return Err(format!("{} has {MAX_PRESETS} presets already; delete one on the Games page first", entry.name));
         }
         let id = new_preset_id(entry);
-        self.write_overrides(game_id, &id, &self.overrides.get())?;
+        self.write_overrides(game_id, &id, &GameOverrides { follow: true, ..self.overrides.get() })?;
         entry.presets.push(PresetMeta { id: id.clone(), name: BUTTONS_PRESET.into(), color: None, kind: PresetKind::Overlay });
         entry.active_preset = Some(id.clone());
         self.lib.update(|l| *l = lib);

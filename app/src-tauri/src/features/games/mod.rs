@@ -118,7 +118,15 @@ impl Games {
         match (game, preset) {
             (Some(g), Some(p)) => {
                 let path = self.preset_dir(g, p).join(format!("{OVERRIDES}.json"));
-                if path.exists() { JsonStore::read(&path) } else { self.overrides.get() }
+                if !path.exists() {
+                    return self.overrides.get();
+                }
+                let own: GameOverrides = JsonStore::read(&path);
+                if own.follow {
+                    GameOverrides { bindings: own.bindings, follow: true, ..self.overrides.get() }
+                } else {
+                    own
+                }
             }
             _ => self.overrides.get(),
         }
@@ -498,9 +506,11 @@ pub async fn set_overrides(app: AppHandle, game: Option<String>, preset: Option<
                 return Err("that preset is a full copy; edit it with Edit".into());
             }
             o.bindings = g.overrides_of(Some(gid), Some(pid)).bindings;
+            o.follow = false; // the game's own settings from now on
             g.write_overrides(gid, pid, &o)?;
         }
         _ => g.overrides.update(|v| {
+            o.follow = false;
             o.bindings = std::mem::take(&mut v.bindings);
             *v = o;
         }),

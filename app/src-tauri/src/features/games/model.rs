@@ -28,6 +28,11 @@ pub struct GameOverrides {
     /// when empty, so they are written back as they were).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub bindings: Vec<ButtonBinding> = Vec::new(),
+    /// A game's preset made only for its button remaps: everything but `bindings` follows the
+    /// app-wide game changes ("In games") as they are now. Changing the game's own settings on
+    /// the Games page turns it off (they become the game's own).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub follow: bool = false,
 }
 }
 

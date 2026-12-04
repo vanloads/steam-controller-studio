@@ -521,6 +521,20 @@ fn a_games_first_button_change_makes_its_own_preset() {
     assert_eq!(o.overrides.virtual_pad, Some(false));
     assert_eq!(o.overrides.bindings, vec![press("A", "Key:Space")]);
     assert!(g.overrides.get().bindings.is_empty(), "the app-wide game changes are untouched");
+    // Its other settings keep following "In games": a later change there reaches the game.
+    g.overrides.update(|v| v.right.edge_spin = Some(0.0));
+    let game = g.lib.get().game("g1").unwrap().clone();
+    let Use::Overlay(o) = g.resolve(Some(&game), game.active_preset.as_deref(), "") else { panic!("overlay expected") };
+    assert_eq!((o.overrides.right.edge_spin, o.overrides.bindings.len()), (Some(0.0), 1));
+    // Once the game gets its own settings, it stops following (its buttons are kept).
+    let pid = game.active_preset.clone().unwrap();
+    let mut own = g.overrides_of(Some("g1"), Some(&pid));
+    own.follow = false;
+    own.virtual_pad = Some(true);
+    g.write_overrides("g1", &pid, &own).unwrap();
+    g.overrides.update(|v| v.virtual_pad = Some(false));
+    let o = g.overrides_of(Some("g1"), Some(&pid));
+    assert_eq!((o.virtual_pad, o.bindings.len()), (Some(true), 1));
 
     // The next change goes into the same preset; a reset empties it.
     g.edit_buttons("g1", |o| o.set_binding(press("B", "Y"))).unwrap();
