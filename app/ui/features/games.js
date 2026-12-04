@@ -227,7 +227,7 @@
   // A pad's sliders and switches (the Trackpads page's own, `Studio.trackpadTuning`). A value the game
   // doesn't set comes from the profile's pad, as in the app (else the default).
   const TUNE_DEFAULTS = {
-    sensitivity: 1, acceleration: 0, trackball: false, friction: 0.5, steady_click: true, click_pressure: "medium",
+    sensitivity: 1, acceleration: 0, trackball: false, friction: 0.5, steady_click: true, lift_guard: true, click_pressure: "medium",
     scroll_speed: 1, circular: false, invert_scroll: false,
     stick_inner: 0.12, stick_outer: 0.75, camera_speed: 1, camera_glide: 0.3, camera_min: 0.15,
   };

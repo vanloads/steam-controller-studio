@@ -96,6 +96,8 @@ pub struct PadSettings {
     pub click_pressure: ClickPressure = ClickPressure::Medium,
     /// Mouse mode: hold the pointer still while clicking, so clicks land where you aimed.
     pub steady_click: bool = true,
+    /// Mouse and camera stick: ignore the slide of a thumb leaving the pad (slow moves wait 20 ms).
+    pub lift_guard: bool = true,
     /// Grid keys, row by row from the top-left; "" = nothing.
     pub grid_keys: [String; 9] = std::array::from_fn(|i| format!("Key:Digit{}", i + 1)),
     // Joystick
@@ -250,6 +252,7 @@ pub struct PadOverride {
     pub trackball: Option<bool>,
     pub friction: Option<f32>,
     pub steady_click: Option<bool>,
+    pub lift_guard: Option<bool>,
     pub click_pressure: Option<ClickPressure>,
     pub scroll_speed: Option<f32>,
     pub circular: Option<bool>,
@@ -282,6 +285,7 @@ pub fn apply_override(pad: &PadSettings, o: &PadOverride) -> PadSettings {
     let flag = |v: &mut bool, x: Option<bool>| if let Some(x) = x { *v = x };
     flag(&mut p.trackball, o.trackball);
     flag(&mut p.steady_click, o.steady_click);
+    flag(&mut p.lift_guard, o.lift_guard);
     flag(&mut p.circular, o.circular);
     flag(&mut p.invert_scroll, o.invert_scroll);
     if let Some(c) = o.click_pressure {

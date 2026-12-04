@@ -221,6 +221,7 @@
   }
 
   const STEADY = check("steady_click", "Hold the pointer still while clicking, so clicks land where you aimed");
+  const LIFT = check("lift_guard", "Ignore the slide when you lift your thumb (slow moves wait 20 ms)");
 
   // The sliders and switches of a mode (shared with Games > In games, so both pages offer the same).
   function tuning(p) {
@@ -229,6 +230,7 @@
         return `
           ${range("sensitivity", "Speed", 0.1, 5, 0.1, "x")}
           ${range("acceleration", "Faster when you swipe quickly", 0, 1, 0.05, "pct")}
+          ${LIFT}
           ${check("trackball", "Keep gliding after a flick (like a trackball)")}
           ${p.trackball ? range("friction", "How quickly the glide slows down", 0, 1, 0.05, "pct") : ""}`;
       case "scroll":
@@ -240,7 +242,8 @@
         return p.stick_style === "camera"
           ? `${range("camera_speed", "Speed", 0.1, 5, 0.1, "x")}
              ${range("camera_glide", "Keeps turning after you lift", 0, 1, 0.05, "pct")}
-             ${range("camera_min", "Smallest tilt while moving", 0, 0.5, 0.01, "pct")}`
+             ${range("camera_min", "Smallest tilt while moving", 0, 0.5, 0.01, "pct")}
+             ${LIFT}`
           : `${range("stick_inner", "Middle area that does nothing", 0, 0.5, 0.01, "pct")}
              ${range("stick_outer", "Fully pushed from", 0.4, 1, 0.01, "pct")}`;
       default:

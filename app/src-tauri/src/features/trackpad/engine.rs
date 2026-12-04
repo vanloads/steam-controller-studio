@@ -26,6 +26,17 @@ const TAU: f32 = 0.03;
 /// Glide only starts above this speed (px/s) and stops below `GLIDE_STOP`.
 const FLICK_MIN: f32 = 150.0;
 const GLIDE_STOP: f32 = 15.0;
+/// Lift-off guard. A thumb leaving the pad rolls: in the last 12–20 ms before the touch bit drops
+/// the point slides 300–1000 units in one direction, even after holding still (measured, 23 lifts,
+/// 2026-12-04; pressure is 0 for a light touch, so it can't warn). While the finger moves slowly,
+/// motion is held back this long and dropped if the finger lifts; fast motion passes at once.
+const LIFT_HOLD: f32 = 0.02;
+/// Finger speed (raw units/s, of the averaged velocity of what was let through, so a resting
+/// thumb's 30–200 unit jitter cancels out) below which motion is held back, and above which it is
+/// let through at once (hysteresis). Replaying the 23 recorded lifts, this catches every lift
+/// that was near still beforehand (each had slipped 6–35 px) and lets real swipes through.
+const HOLD_BELOW: f32 = 8000.0;
+const PASS_ABOVE: f32 = 15000.0;
 /// Raw units per wheel notch at scroll speed 1 (16 notches per full swipe).
 const NOTCH_UNITS: f32 = 4096.0;
 /// Radians per wheel notch in circular scrolling (16 notches per turn).
@@ -101,6 +112,11 @@ pub struct Engine {
     cam_vel: (f32, f32),
     /// Joystick absolute: 0 = centred, 1 = tilted, 2 = full tilt (for edge ticks).
     stick_level: u8,
+    /// Lift-off guard: moves not let through yet (age in s, dx, dy), the speed of what was let
+    /// through (raw units/s), and whether moves are being held (the finger is slow).
+    held: std::collections::VecDeque<(f32, f32, f32)>,
+    passed_vel: (f32, f32),
+    passing: bool,
 }
 
 /// Camera style: finger speed (raw units/s) that gives full deflection at camera speed 1.
@@ -191,6 +207,45 @@ impl Engine {
         Some(d)
     }
 
+    /// Lift-off guard: the move to use now. While the finger is slow, moves wait `LIFT_HOLD`
+    /// and the ones still waiting when it lifts are dropped. Some((0, 0)) = touching, nothing
+    /// let through yet; None = no move (lifted, settling, or a glitch).
+    fn guard(&mut self, on: bool, touch: bool, d: Option<(f32, f32)>, dt: f32) -> Option<(f32, f32)> {
+        if !touch {
+            self.held.clear();
+            self.passed_vel = (0.0, 0.0);
+            self.passing = false;
+            return None;
+        }
+        if !on {
+            return d;
+        }
+        for h in &mut self.held {
+            h.0 += dt;
+        }
+        let d = d?;
+        self.held.push_back((0.0, d.0, d.1));
+        let mut out = (0.0, 0.0);
+        while let Some(&(age, x, y)) = self.held.front() {
+            if !self.passing && age < LIFT_HOLD {
+                break;
+            }
+            out = (out.0 + x, out.1 + y);
+            self.held.pop_front();
+        }
+        self.passed_vel = (smooth(self.passed_vel.0, out.0, dt), smooth(self.passed_vel.1, out.1, dt));
+        let speed = self.passed_vel.0.hypot(self.passed_vel.1);
+        if !self.passing && speed > PASS_ABOVE {
+            self.passing = true;
+            for (_, x, y) in self.held.drain(..) {
+                out = (out.0 + x, out.1 + y);
+            }
+        } else if self.passing && speed < HOLD_BELOW {
+            self.passing = false;
+        }
+        Some(out)
+    }
+
     /// One report. `dt` in seconds.
     pub fn step(&mut self, s: &PadSettings, inp: Input, dt: f32) -> Step {
         let dt = dt.clamp(0.0, 0.1);
@@ -213,6 +268,7 @@ impl Engine {
     fn mouse(&mut self, s: &PadSettings, inp: Input, dt: f32) -> Step {
         let was_touching = self.last.is_some();
         let delta = self.delta(inp);
+        let delta = self.guard(s.lift_guard, inp.touch, delta, dt);
         // Steady click: freeze as soon as the press starts building (before the click), keep it
         // through the click and a moment after release; a deliberate slide (> DRAG_UNITS) while
         // holding the click unfreezes so drag-select still works.
@@ -295,6 +351,8 @@ impl Engine {
 
     fn joystick(&mut self, s: &PadSettings, inp: Input, dt: f32) -> Step {
         let delta = self.delta(inp);
+        let camera = s.stick_style == StickStyle::Camera;
+        let delta = self.guard(s.lift_guard && camera, inp.touch, delta, dt);
         let settled = inp.touch && self.settle >= SETTLE_FRAMES;
         let mut travel = 0.0;
         let mut edge = false;

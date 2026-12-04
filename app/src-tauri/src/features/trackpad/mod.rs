@@ -348,8 +348,9 @@ mod tests {
     const DT: f32 = 0.004;
     const LIFTED: Input = Input { touch: false, click: false, pressure: 0.0, x: 0.0, y: 0.0 };
 
+    /// The lift-off guard is off here so other tests see each move at once; it has its own tests.
     fn pad(mode: Mode) -> PadSettings {
-        PadSettings { mode, ..Default::default() }
+        PadSettings { mode, lift_guard: false, ..Default::default() }
     }
     fn at(x: f32, y: f32) -> Input {
         Input { touch: true, click: false, pressure: 500.0, x, y }
@@ -399,6 +400,83 @@ mod tests {
         assert!(run(1.0, 1000.0) > run(0.0, 1000.0) * 3 / 2, "fast swipe should be boosted");
         let slow = (run(1.0, 10.0) - run(0.0, 10.0)).abs();
         assert!(slow <= 1, "slow moves stay almost unchanged, got diff {slow}");
+    }
+
+    /// A slow aim, a stop, then the roll of a lifting thumb (per-report moves taken from a
+    /// recorded lift: still, then 120, 300, 580, 510 units in the last 16 ms), then the lift.
+    fn aim_then_lift(s: &PadSettings) -> (i32, Engine) {
+        let mut e = Engine::default();
+        let mut x = -5000.0;
+        let mut px = 0;
+        for i in 0..150 {
+            if i < 100 {
+                x += 8.0; // 2000 units/s: a slow aim
+            } else {
+                x += if i % 2 == 0 { 150.0 } else { -150.0 }; // a resting thumb jitters (recorded)
+            }
+            px += e.step(s, at(x, 0.0), DT).mouse.0;
+        }
+        let before = px;
+        for roll in [120.0, 300.0, 580.0, 510.0] {
+            x += roll;
+            px += e.step(s, at(x, 0.0), DT).mouse.0;
+        }
+        px += e.step(s, LIFTED, DT).mouse.0;
+        (px - before, e)
+    }
+
+    #[test]
+    fn trackpad_lift_guard_drops_the_roll_of_a_lifting_thumb() {
+        let on = PadSettings { lift_guard: true, ..pad(Mode::Mouse) };
+        let (slip, _) = aim_then_lift(&on);
+        assert_eq!(slip, 0, "the cursor stays where you aimed");
+        let (slip, _) = aim_then_lift(&pad(Mode::Mouse));
+        assert!(slip >= 20, "without the guard the roll moves it ({slip} px)");
+        // The slow aim itself still arrives in full (it only waits 20 ms).
+        let mut e = Engine::default();
+        let total: i32 = (0..150).map(|i| e.step(&on, at(-5000.0 + 8.0 * i.min(100) as f32, 0.0), DT).mouse.0).sum();
+        assert!((total - 12).abs() <= 1, "aim of 800 units = 12.5 px, got {total}");
+        // With trackball on, the roll does not start a glide.
+        let tb = PadSettings { trackball: true, ..on };
+        let (_, e) = aim_then_lift(&tb);
+        assert!(!e.gliding);
+    }
+
+    #[test]
+    fn trackpad_lift_guard_lets_fast_moves_through_at_once() {
+        let on = PadSettings { lift_guard: true, trackball: true, ..pad(Mode::Mouse) };
+        let off = PadSettings { lift_guard: false, ..on.clone() };
+        let (mut a, mut b) = (Engine::default(), Engine::default());
+        let (mut pa, mut pb) = (0, 0);
+        for i in 0..20 {
+            let p = at(i as f32 * 800.0 - 8000.0, 0.0);
+            pa += a.step(&on, p, DT).mouse.0;
+            pb += b.step(&off, p, DT).mouse.0;
+        }
+        assert!(pa >= pb - 30, "a flick is held at most at its very start ({pa} vs {pb} px)");
+        a.step(&on, LIFTED, DT);
+        assert!(a.gliding, "a flick still glides");
+    }
+
+    #[test]
+    fn trackpad_lift_guard_keeps_the_camera_still_when_lifting() {
+        let cam = |guard: bool| PadSettings { stick_style: StickStyle::Camera, camera_glide: 0.0, lift_guard: guard, ..pad(Mode::Joystick) };
+        let run = |s: &PadSettings| {
+            let mut e = Engine::default();
+            for _ in 0..50 {
+                e.step(s, at(1000.0, 0.0), DT); // resting on a target
+            }
+            let mut x = 1000.0;
+            let mut moved = false;
+            for roll in [120.0, 300.0, 580.0, 510.0] {
+                x += roll;
+                moved |= e.step(s, at(x, 0.0), DT).stick.unwrap().0 != 0.0;
+            }
+            moved |= e.step(s, LIFTED, DT).stick.unwrap().0 != 0.0;
+            moved
+        };
+        assert!(!run(&cam(true)), "the guard keeps the stick centred through the roll");
+        assert!(run(&cam(false)), "without it the roll turns the camera");
     }
 
     fn flick(s: &PadSettings) -> Engine {
