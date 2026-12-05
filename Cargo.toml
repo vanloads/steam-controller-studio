@@ -15,6 +15,7 @@ serde_json = "1.0.120"
 # The virtual controller (its own repo, checked out as ../scpad next to this one, locally and in CI).
 scpad-client = { path = "../scpad/crates/scpad-client" }
 scpad-dsu = { path = "../scpad/crates/scpad-dsu" }
+scpad-proto = { path = "../scpad/crates/scpad-proto" }
 
 # Decoding and filtering are slow unoptimized; keep debug builds usable.
 [profile.dev.package.haptic-audio]

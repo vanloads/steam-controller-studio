@@ -39,7 +39,8 @@ window.Studio = (() => {
     ]],
     ["System", [
       { id: "settings-view", icon: "settings", label: "Settings",
-        sub: [["settings-view", "General"], ["lighting-view", "Light"], ["diagnostics-view", "Diagnostics"]] },
+        // Raw I/O is creator-only: its pane exists only when unlocked (features/raw_io.js).
+        sub: [["settings-view", "General"], ["lighting-view", "Light"], ["diagnostics-view", "Diagnostics"], ["raw-io-view", "Raw I/O"]] },
     ]],
   ];
   const PAGE = {}; // pane id -> page

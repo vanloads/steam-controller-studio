@@ -357,7 +357,7 @@ pub fn on_frame(app: &AppHandle, f: &super::Frame) {
 /// Re-applies the active profile's colour (runs after lighting::on_connect, so it wins).
 pub fn on_connect(app: &AppHandle, dev: &HidDevice) {
     if let Some(c) = own_color(app) {
-        let _ = commands::show_led_color(dev, c);
+        let _ = super::raw_io::labeled("profile led", || commands::show_led_color(dev, c));
     }
 }
 
@@ -415,7 +415,7 @@ pub fn enter_context(app: &AppHandle, ctx: Context) -> Result<Option<Rgbw>> {
 /// `Link::run` job as it is.
 pub fn click_both(dev: &HidDevice) -> Result<()> {
     for side in [0u8, 1] {
-        let _ = dev.write(&triton_hid::haptics::click(side, 0));
+        let _ = super::raw_io::write(dev, "profile click", &triton_hid::haptics::click(side, 0));
     }
     Ok(())
 }
@@ -478,10 +478,10 @@ fn effective_color(app: &AppHandle, profiles: &Profiles) -> Option<Rgbw> {
 }
 
 fn apply_color(dev: &HidDevice, color: Option<Rgbw>) {
-    let _ = match color {
+    let _ = super::raw_io::labeled("profile led", || match color {
         Some(c) => commands::show_led_color(dev, c),
         None => commands::release_led_color(dev),
-    };
+    });
 }
 
 /// Shows `color` on the controller if one is connected (errors ignored: it's re-applied on connect).

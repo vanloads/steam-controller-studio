@@ -75,6 +75,12 @@ fn main() {
             driver::remove_driver,
             pad::get_emulator_server,
             pad::set_emulator_server,
+            // Raw I/O (creator-only; refuses unless unlocked)
+            features::raw_io::raw_io_unlocked,
+            features::raw_io::raw_io_set_active,
+            features::raw_io::raw_io_set_capture,
+            features::raw_io::raw_io_clear,
+            features::raw_io::raw_io_save,
             // Haptic audio
             audio::load_audio,
             audio::play_audio,

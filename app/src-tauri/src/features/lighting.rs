@@ -4,6 +4,7 @@
 //! shows while setting 37 (RGBW override) is 1; brightness is setting 45 (0..=100). The chosen look is saved and re-applied on every connect, since
 //! the controller may revert after sleep or power-off.
 
+use super::raw_io::labeled;
 use crate::link::on_controller;
 use crate::settings::SettingsFile;
 use serde::{Deserialize, Serialize};
@@ -30,12 +31,14 @@ pub struct LightingState {
 
 pub fn on_connect(app: &AppHandle, dev: &hidapi::HidDevice) {
     let saved = app.state::<SettingsFile>().with(|s| s.lighting);
-    if let Some(c) = saved.color {
-        let _ = commands::show_led_color(dev, c);
-    }
-    if let Some(b) = saved.brightness {
-        let _ = commands::set_settings(dev, &[(setting::LED_USER_BRIGHTNESS, b as u16)]);
-    }
+    labeled("led", || {
+        if let Some(c) = saved.color {
+            let _ = commands::show_led_color(dev, c);
+        }
+        if let Some(b) = saved.brightness {
+            let _ = commands::set_settings(dev, &[(setting::LED_USER_BRIGHTNESS, b as u16)]);
+        }
+    });
 }
 
 /// Reader thread, every 2 s: re-sends the colour override flag and the saved brightness. The
@@ -55,7 +58,7 @@ pub fn keep(app: &AppHandle, dev: &hidapi::HidDevice) {
         s.push((setting::LED_USER_BRIGHTNESS, b.min(100) as u16));
     }
     if !s.is_empty() {
-        let _ = commands::set_settings(dev, &s);
+        let _ = labeled("led keep-alive", || commands::set_settings(dev, &s));
     }
 }
 
@@ -63,9 +66,11 @@ pub fn keep(app: &AppHandle, dev: &hidapi::HidDevice) {
 pub async fn get_lighting(app: AppHandle) -> Result<LightingState, String> {
     let saved = app.state::<SettingsFile>().with(|s| s.lighting);
     let live = on_controller(&app, |dev| {
-        let c = commands::get_led(dev)?;
-        let b = commands::get_setting(dev, setting::LED_USER_BRIGHTNESS).ok().map(|v| v.min(100) as u8);
-        Ok((c, b))
+        labeled("led", || {
+            let c = commands::get_led(dev)?;
+            let b = commands::get_setting(dev, setting::LED_USER_BRIGHTNESS).ok().map(|v| v.min(100) as u8);
+            Ok((c, b))
+        })
     })
     .await;
     let (current, brightness) = match live {
@@ -85,10 +90,12 @@ pub async fn get_lighting(app: AppHandle) -> Result<LightingState, String> {
 pub async fn set_led_color(app: AppHandle, color: Rgbw) -> Result<Rgbw, String> {
     let show = crate::features::profiles::own_color(&app).is_none();
     let now = on_controller(&app, move |dev| {
-        if show {
-            commands::show_led_color(dev, color)?;
-        }
-        commands::get_led(dev)
+        labeled("led", || {
+            if show {
+                commands::show_led_color(dev, color)?;
+            }
+            commands::get_led(dev)
+        })
     })
     .await?;
     app.state::<SettingsFile>().update(|s| s.lighting.color = Some(color));
@@ -98,7 +105,7 @@ pub async fn set_led_color(app: AppHandle, color: Rgbw) -> Result<Rgbw, String> 
 #[tauri::command]
 pub async fn set_led_brightness(app: AppHandle, brightness: u8) -> Result<(), String> {
     let b = brightness.min(100);
-    on_controller(&app, move |dev| commands::set_settings(dev, &[(setting::LED_USER_BRIGHTNESS, b as u16)])).await?;
+    on_controller(&app, move |dev| labeled("led", || commands::set_settings(dev, &[(setting::LED_USER_BRIGHTNESS, b as u16)]))).await?;
     app.state::<SettingsFile>().update(|s| s.lighting.brightness = Some(b));
     Ok(())
 }
@@ -109,9 +116,11 @@ pub async fn set_led_brightness(app: AppHandle, brightness: u8) -> Result<(), St
 pub async fn reset_lighting(app: AppHandle, files: State<'_, SettingsFile>) -> Result<(), String> {
     files.update(|s| s.lighting = Lighting::default());
     on_controller(&app, |dev| {
-        commands::release_led_color(dev)?;
-        commands::set_led(dev, Rgbw::default())?;
-        commands::set_settings(dev, &[(setting::LED_USER_BRIGHTNESS, 100)])
+        labeled("led", || {
+            commands::release_led_color(dev)?;
+            commands::set_led(dev, Rgbw::default())?;
+            commands::set_settings(dev, &[(setting::LED_USER_BRIGHTNESS, 100)])
+        })
     })
     .await
 }

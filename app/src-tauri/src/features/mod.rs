@@ -7,7 +7,8 @@
 //! - a UI file in `app/ui/features/<name>.js` that adds its tab with `Studio.addTab(...)`.
 //!
 //! Talk to the controller with `crate::link::on_controller(&app, |dev| ...)` (from an async
-//! command) or `frame.dev` (inside `on_frame`), always through `triton_hid::commands`.
+//! command) or `frame.dev` (inside `on_frame`), always through `triton_hid::commands`, and write
+//! output reports with [`raw_io::write`] (never `dev.write`), so the Raw I/O capture sees them.
 //! Ask for device-wide modes (lizard off, IMU on) through [`DeviceNeeds`].
 //! Persist settings with [`crate::store::JsonStore`].
 
@@ -28,6 +29,7 @@ pub mod overlay;
 pub mod pad;
 pub mod pose;
 pub mod profiles;
+pub mod raw_io;
 pub mod remap;
 pub mod shortcuts;
 pub mod skins;
@@ -72,6 +74,7 @@ impl Frame<'_> {
 /// Called once at start-up.
 pub fn setup_all(app: &AppHandle) -> anyhow::Result<()> {
     app.manage(DeviceNeeds::default());
+    raw_io::setup(app)?; // creator-only; nothing at all unless unlocked
     profiles::setup(app)?;
     pad::setup_profile(app)?; // after profiles: the virtual pad follows the profile
     autoprofile::setup(app)?; // after profiles: switches them
@@ -168,7 +171,7 @@ impl DeviceNeeds {
             s.push((setting::IMU_MODE, 0x18));
         }
         if !s.is_empty() {
-            let _ = set_settings(dev, &s);
+            let _ = raw_io::labeled("device modes", || set_settings(dev, &s));
         }
     }
 }

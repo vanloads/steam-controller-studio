@@ -438,6 +438,7 @@ fn read_until_lost(app: &AppHandle, devs: &[(device::Endpoint, HidDevice)], send
                     Ok(0) => break,
                     Ok(n) => {
                         let r = &buf[..n];
+                        crate::features::raw_io::controller_in(devs[i].0.transport, r);
                         match r[0] {
                             report::STATE | report::STATE_COMBINED => {
                                 if let Some(s) = triton_hid::state::parse(r) {

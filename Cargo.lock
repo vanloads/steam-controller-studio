@@ -3242,6 +3242,7 @@ dependencies = [
  "libc",
  "scpad-client",
  "scpad-dsu",
+ "scpad-proto",
  "serde",
  "serde_json",
  "tauri",

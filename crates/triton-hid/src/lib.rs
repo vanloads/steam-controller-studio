@@ -1,7 +1,8 @@
 //! Raw HID access to the 2026 Steam Controller ("Triton") and its wireless puck ("Proteus").
 //!
 //! Owns the protocol: device discovery ([`device`]), input parsing ([`buttons`], [`state`]),
-//! feature commands ([`commands`]) and haptic output ([`haptics`]). Protocol facts come from
+//! feature commands ([`commands`]) and haptic output ([`haptics`]); [`tap`] shows every byte of it
+//! for diagnostics. Protocol facts come from
 //! SDL and community reverse-engineering (iczero/steam-controller-stuff, ded811/CounterPuck,
 //! safijari/openpuck). Anything marked UNVERIFIED or UNTESTED has not been confirmed on real
 //! hardware.
@@ -11,6 +12,7 @@ pub mod commands;
 pub mod device;
 pub mod haptics;
 pub mod state;
+pub mod tap;
 
 pub const VALVE_VID: u16 = 0x28DE;
 /// Controller plugged in by USB-C cable.

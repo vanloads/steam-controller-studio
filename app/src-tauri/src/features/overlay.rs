@@ -1066,7 +1066,7 @@ pub fn on_frame(app: &AppHandle, f: &super::Frame) -> (State, State) {
     let Some(event) = event else { return (out, prev) };
     send(app, Pending::Radial(event));
     if tick && let Some(r) = super::haptics::tick_report(app, 1) {
-        let _ = f.dev.write(&r);
+        let _ = super::raw_io::write(f.dev, "radial tick", &r);
     }
     if let Some(a) = action {
         run_action(app, f.dev, a);

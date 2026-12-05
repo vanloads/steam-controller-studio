@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: vanloads/scpad
-          ref: 0ca2bb0d57148bd6dee665eea86a6ff7acc7cf4d
+          ref: 6cc2e1973706e5cbe0a8bb6fa28ace106673490a
           path: .scpad
           persist-credentials: false
       - name: Put scpad next to this repo
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: vanloads/scpad
-          ref: 0ca2bb0d57148bd6dee665eea86a6ff7acc7cf4d
+          ref: 6cc2e1973706e5cbe0a8bb6fa28ace106673490a
           path: .scpad
           persist-credentials: false
       - name: Put scpad next to this repo

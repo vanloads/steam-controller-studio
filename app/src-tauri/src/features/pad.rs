@@ -366,6 +366,8 @@ pub struct PadSession {
     last: PadState,
     /// The emulator server, while the setting is on (see [`EmulatorServer`]).
     dsu: Option<scpad_dsu::Server>,
+    /// The pad's raw reports go to the Raw I/O capture (`raw_io`), which is on.
+    tapped: bool,
 }
 
 impl PadSession {
@@ -379,7 +381,17 @@ impl PadSession {
             started: Instant::now(),
             last: PadState::default(),
             dsu: None,
+            tapped: false,
         })
+    }
+
+    /// Follows the Raw I/O capture switch: the pad's tap is set only while it is on.
+    fn sync_tap(&mut self) {
+        let on = super::raw_io::on();
+        if on != self.tapped {
+            self.pad.set_tap(if on { super::raw_io::tap_sender() } else { None });
+            self.tapped = on;
+        }
     }
 
     /// Sends `s`. `sample_at` is when the controller report it came from arrived: the IMU
@@ -388,6 +400,7 @@ impl PadSession {
         s.imu.timestamp_us = sample_at.saturating_duration_since(self.started).as_micros() as u32;
         self.last = s;
         self.serve_emulators(&s);
+        self.sync_tap();
         self.pad.send(&s)
     }
 
@@ -451,7 +464,7 @@ impl PadSession {
         if changed || (now != 0 && self.rumble_sent_at.elapsed() >= RUMBLE_RESEND) {
             let large = (now >> 8) * 257;
             let small = (now & 0xFF) * 257;
-            let _ = dev.write(&state::rumble(large, small));
+            let _ = super::raw_io::write(dev, "rumble", &state::rumble(large, small));
             self.last_rumble = now;
             self.rumble_sent_at = Instant::now();
         }

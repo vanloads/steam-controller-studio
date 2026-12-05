@@ -293,7 +293,9 @@ pub fn play_snippet(app: &AppHandle, id: &str) -> Result<(), String> {
                 return Ok(false);
             };
             let dev = crate::hid_shared::open(&path)?;
-            triton_hid::haptics::play_clip(&dev, mode, clip.left.as_deref(), clip.right.as_deref(), &stop, |_| {})?;
+            super::raw_io::labeled("sound snippet", || {
+                triton_hid::haptics::play_clip(&dev, mode, clip.left.as_deref(), clip.right.as_deref(), &stop, |_| {})
+            })?;
             Ok(true)
         })();
         let (ok, message) = match result {

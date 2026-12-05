@@ -445,10 +445,10 @@ impl HidLink for HidDevice {
         Ok(self.set_blocking_mode(false)?)
     }
     fn write_report(&self, report: &[u8]) -> anyhow::Result<usize> {
-        Ok(self.write(report)?)
+        Ok(crate::tap::write(self, report)?)
     }
     fn read_report(&self, buf: &mut [u8]) -> anyhow::Result<usize> {
-        Ok(self.read(buf)?)
+        Ok(crate::tap::read(self, buf)?)
     }
 }
 

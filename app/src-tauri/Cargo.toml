@@ -19,13 +19,16 @@ serde_json.workspace = true
 vpad = { path = "../../crates/vpad" }
 scpad-client.workspace = true
 scpad-dsu.workspace = true
+# Wire-format constants for the Raw I/O page's decoders (features/raw_io).
+scpad-proto.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 # Each feature is a Win32 module src/ names directly: controller arrivals (hotplug.rs), the
 # program in front, the folder picker and game icons (features/autoprofile, features/games),
 # registry values (features/system, pad_hints.rs), the one-copy guard, and the "Lock the
-# screen" shortcut (features/shortcuts.rs).
-windows = { version = "0.62.2", features = ["Win32_Devices_DeviceAndDriverInstallation", "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Registry", "Win32_System_Shutdown", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_WindowsAndMessaging"] }
+# screen" shortcut (features/shortcuts.rs), and XInputGetState for the Raw I/O page's readback
+# (features/raw_io).
+windows = { version = "0.62.2", features = ["Win32_Devices_DeviceAndDriverInstallation", "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Registry", "Win32_System_Shutdown", "Win32_System_Threading", "Win32_UI_Input_XboxController", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_WindowsAndMessaging"] }
 
 [target.'cfg(not(windows))'.dependencies]
 # Already in the tree through tao/wry (GTK): dlopen'd Xlib for the program in front on X11

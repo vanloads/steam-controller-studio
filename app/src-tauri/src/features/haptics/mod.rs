@@ -96,7 +96,7 @@ fn encode_db(db: i8) -> u16 {
 pub fn on_connect(app: &AppHandle, dev: &HidDevice) {
     let Some(store) = app.try_state::<DeviceStore>() else { return };
     if let Some(v) = store.with(|s| s.master_db) {
-        let _ = set_settings(dev, &[(setting::HAPTIC_MASTER_GAIN_DB, encode_db(db(v)))]);
+        let _ = super::raw_io::labeled("haptic strength", || set_settings(dev, &[(setting::HAPTIC_MASTER_GAIN_DB, encode_db(db(v)))]));
     }
 }
 
@@ -121,7 +121,7 @@ pub fn on_frame(app: &AppHandle, f: &super::Frame, pads: [PadEvents; 2]) {
         return; // haptic audio owns the motors while a clip plays
     }
     for r in out.iter().flatten() {
-        let _ = f.dev.write(r);
+        let _ = super::raw_io::write(f.dev, "pad haptics", r);
     }
 }
 
@@ -177,7 +177,7 @@ pub fn set_haptics(store: State<Store>, settings: HapticsSettings) -> HapticsSet
 /// Reads the controller's current master haptic strength in dB.
 #[tauri::command]
 pub async fn get_haptic_master(app: AppHandle) -> Result<i8, String> {
-    let v = on_controller(&app, |dev| Ok(get_setting(dev, setting::HAPTIC_MASTER_GAIN_DB)? as i16)).await?;
+    let v = on_controller(&app, |dev| super::raw_io::labeled("haptic strength", || Ok(get_setting(dev, setting::HAPTIC_MASTER_GAIN_DB)? as i16))).await?;
     Ok(v.clamp(-24, 6) as i8)
 }
 
@@ -186,7 +186,7 @@ pub async fn get_haptic_master(app: AppHandle) -> Result<i8, String> {
 pub async fn set_haptic_master(app: AppHandle, db: i8) -> Result<i8, String> {
     let db = db.clamp(-24, 6);
     app.state::<DeviceStore>().update(|s| s.master_db = Some(db));
-    on_controller(&app, move |dev| set_settings(dev, &[(setting::HAPTIC_MASTER_GAIN_DB, encode_db(db))])).await?;
+    on_controller(&app, move |dev| super::raw_io::labeled("haptic strength", || set_settings(dev, &[(setting::HAPTIC_MASTER_GAIN_DB, encode_db(db))]))).await?;
     Ok(db)
 }
 
@@ -222,7 +222,7 @@ pub async fn test_haptic(app: AppHandle, kind: String, side: u8) -> Result<(), S
     let reports: Vec<Vec<u8>> = sides.into_iter().map(|sd| report(sd, fire, &s)).collect();
     on_controller(&app, move |dev| {
         for r in &reports {
-            dev.write(r)?;
+            super::raw_io::write(dev, "haptics test", r)?;
             std::thread::sleep(Duration::from_millis(120));
         }
         Ok(())

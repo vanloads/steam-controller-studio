@@ -65,7 +65,7 @@ fn send(dev: &HidDevice, op: u8, body: &[u8]) -> Result<()> {
     f[1] = op;
     f[2] = body.len() as u8;
     f[3..3 + body.len()].copy_from_slice(body);
-    dev.send_feature_report(&f).with_context(|| format!("sending feature {op:#04x}"))?;
+    crate::tap::send_feature(dev, &f).with_context(|| format!("sending feature {op:#04x}"))?;
     Ok(())
 }
 
@@ -76,7 +76,7 @@ fn request(dev: &HidDevice, op: u8, body: &[u8]) -> Result<Vec<u8>> {
         std::thread::sleep(Duration::from_millis(15));
         let mut buf = [0u8; 65];
         buf[0] = 0x01;
-        if let Ok(n) = dev.get_feature_report(&mut buf)
+        if let Ok(n) = crate::tap::get_feature(dev, &mut buf)
             && n >= 3 && buf[1] == op {
                 let len = (buf[2] as usize).min(n - 3);
                 return Ok(buf[3..3 + len].to_vec());

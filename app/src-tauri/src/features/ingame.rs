@@ -163,7 +163,7 @@ pub fn on_frame(app: &AppHandle, f: &super::Frame) -> (State, State) {
             hold_output(app, true);
             let window = win::foreground();
             *s.remote.lock().unwrap() = Some(Remote { game_id, game_name, window, was: Was::Open });
-            let _ = f.dev.write(&triton_hid::haptics::click(1, 0));
+            let _ = super::raw_io::write(f.dev, "in-game remap click", &triton_hid::haptics::click(1, 0));
             come_forward(app);
         } else {
             let _ = super::profiles::click_both(f.dev);

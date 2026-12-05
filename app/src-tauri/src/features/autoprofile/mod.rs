@@ -338,7 +338,7 @@ pub fn cycle_preset(app: &AppHandle, dev: &hidapi::HidDevice, dir: i32) {
             Err(e) => eprintln!("game presets: switching failed: {e:#}"),
         },
         Err(why) => {
-            let _ = dev.write(&triton_hid::haptics::click(0, 0));
+            let _ = super::raw_io::write(dev, "preset click", &triton_hid::haptics::click(0, 0));
             notice(app, ToastEvent::new("error", why, None));
         }
     }

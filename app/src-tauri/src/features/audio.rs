@@ -309,16 +309,20 @@ pub fn play_audio(
                     let stop = &stop;
                     let emit = &emit;
                     s.spawn(move || {
-                        triton_hid::haptics::play_tones(&dev, &frames, hop, start, stop, |p| {
-                            if !use_grips {
-                                emit(p);
-                            }
+                        super::raw_io::labeled("haptic audio pads", || {
+                            triton_hid::haptics::play_tones(&dev, &frames, hop, start, stop, |p| {
+                                if !use_grips {
+                                    emit(p);
+                                }
+                            })
                         })
                     })
                 });
                 let grip = clip.zip(grip_dev).map(|(clip, dev)| {
                     let so = StreamOptions { start_gate: Some(gate.clone()), ..Default::default() };
-                    let r = triton_hid::haptics::play_clip_with(&dev, mode, clip.left.as_deref(), clip.right.as_deref(), &so, &stop, emit);
+                    let r = super::raw_io::labeled("haptic audio grips", || {
+                        triton_hid::haptics::play_clip_with(&dev, mode, clip.left.as_deref(), clip.right.as_deref(), &so, &stop, emit)
+                    });
                     if r.is_err() {
                         // Don't leave the pads playing on after the grips failed.
                         stop.store(true, Ordering::SeqCst);

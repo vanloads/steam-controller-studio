@@ -171,10 +171,10 @@ fn run(path: std::ffi::CString, events: Vec<Event>, stop: Arc<AtomicBool>) {
         }
         // Tone length 40 ms: if we die mid-note the pad falls silent by itself.
         let dur = if e.gain_db == STOP_GAIN { 0 } else { 40 };
-        let _ = dev.write(&lfo_tone(e.side, e.gain_db, e.freq_hz, dur, 0, 0));
+        let _ = super::raw_io::write(&dev, "jingle", &lfo_tone(e.side, e.gain_db, e.freq_hz, dur, 0, 0));
     }
     for side in [SIDE_LEFT_PAD, SIDE_RIGHT_PAD] {
-        let _ = dev.write(&lfo_tone(side, STOP_GAIN, 440, 0, 0, 0));
+        let _ = super::raw_io::write(&dev, "jingle", &lfo_tone(side, STOP_GAIN, 440, 0, 0, 0));
     }
 }
 
