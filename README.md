@@ -35,6 +35,8 @@ if something misbehaves on your PC. Good things to ask:
 2. "Review crates/triton-hid, app/src-tauri/src/reader.rs and app/src-tauri/src/features for bugs and security problems."
 3. "Here is my error and my Windows or Linux version. What is going wrong, and how do I undo it?"
 
+Agents: start with [AGENTS.md](AGENTS.md) (how it works, how to install it, how to check it).
+
 An AI review is a useful second look, not a guarantee: models miss bugs and invent problems. Check what it says, and
 remove names, serial numbers and tokens from logs before pasting them anywhere.
 
