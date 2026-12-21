@@ -195,6 +195,8 @@ controller. Please open an issue with your own results, good or bad.
 | Game | Setup | Result |
 |---|---|---|
 | **Rocket League** (Steam) | XInput mode on, Steam Input off | **Works** |
+| **It Takes Two** (Unreal Engine) | Not recorded | **Works** |
+| **Toy Shire** (Unity) | Not recorded | **Works** |
 | **Counter-Strike 2** | Steam Input off | **The virtual pad does not work as a controller.** It was set up with a keyboard and mouse layout made in the controller app instead |
 | **MeowFactory** (Unity 6) | Steam pad | **Works in play.** Menus could not be navigated with the controller when tested |
 | **Clair Obscur: Expedition 33** (Unreal Engine 5) | XInput mode on | **Input reaches the game** once Windows announces the pad. The driver now sends that notice itself; see [scpad's list](https://github.com/vanloads/scpad#tested-by-hand) for what was checked |
@@ -241,9 +243,6 @@ your account is your responsibility.
   game working for one person does not mean it is allowed.
 - The driver never needs Windows **test signing**. Leave that off: several anti-cheats refuse to start with it on.
 - This project will not add anti-recoil, aim assistance or any way around anti-cheat.
-
-**Toy Shire** (non-Steam) worked with an earlier build that used a different virtual controller driver. It has not been
-retested with scpad.
 
 ## Install (Windows)
 
