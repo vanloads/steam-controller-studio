@@ -12,10 +12,30 @@ haptics, gyro, trackpads, a live 3D controller built from Valve's CAD, and print
   <sub>Scripted 3D render of the app's own controller view. The button presses are animated, not recorded from hardware.</sub>
 </p>
 
+<p align="center">
+  <a href="https://github.com/vanloads/steam-controller-studio/releases">Download</a> &nbsp;|&nbsp;
+  <a href="#quick-start">Quick start</a> &nbsp;|&nbsp;
+  <a href="#games">Games</a> &nbsp;|&nbsp;
+  <a href="#anti-cheat-warning">Anti-cheat</a> &nbsp;|&nbsp;
+  <a href="https://github.com/vanloads/scpad">scpad driver</a> &nbsp;|&nbsp;
+  <a href="https://github.com/vanloads/steam-controller-studio/issues">Report a result or bug</a>
+</p>
+
 > [!WARNING]
 > **This is an experiment in active development, not a finished product.** It has been tested by very few people on
 > very little hardware. Expect bugs, missing features and breaking changes between revisions. Keep another way to
 > control your PC within reach, and back up your settings before updating.
+
+## Quick start
+
+1. Download the `-setup.exe` (Windows) or the `.deb`, `.rpm` or `.AppImage` (Linux) from
+   [Releases](https://github.com/vanloads/steam-controller-studio/releases). Windows warns about unsigned apps: see
+   [Install](#install-windows). Linux needs device permissions: see [Linux](#linux).
+2. Connect the controller by cable, Bluetooth or puck, and start Studio. The 3D controller should move with yours.
+3. Remap keys and mouse, the trackpads, gyro and haptics. **None of that needs a driver.**
+4. Only if you want games to see a controller on Windows: read [what Install driver does](#do-i-need-studio-scpad-or-both),
+   then press **Install driver** on the Controller page.
+5. Check the [games list](#games) and the [anti-cheat warning](#anti-cheat-warning) before you play.
 
 ## What this project is, and is not
 
@@ -134,16 +154,23 @@ decides *what* the pad reports; scpad makes the operating system show that pad t
 - **Which controller games see:** each game's setup has *Controller games see: Automatic, Steam controller or Xbox
   controller* (Controller page, under the virtual controller switch, while the game's setup is open). Desktop profiles
   always use the Steam controller. The Xbox one is an XInput pad: Studio unplugs the Steam pad and plugs it in, so
-  there is only one at a time. **Automatic** (the default) is the only choice that reads anything from a game's folder:
-  when Game mode starts for a game in your list, or you open its page, Studio reads the version number of the game's
-  engine file. Today that is only Unity's `UnityPlayer.dll`, next to the game's exe. Unity 2022.3 and newer (Unity 6
-  included) read controllers through Windows.Gaming.Input and get the Steam controller; older Unity reads XInput and
-  gets the Xbox one; anything else gets the Steam controller. The game's page and the Game mode pop-up say what was
-  picked and why. Nothing is sent anywhere. Choose Steam or Xbox and nothing is read.
+  there is only one at a time.
+- **What Automatic (the default) looks at:** when Game mode starts for a game in your list, or you open its page, Studio
+  checks whether engine files and folders with fixed names exist by the game's exe (for Unreal, up to four folders above it),
+  and reads the version number of three of them: `UnityPlayer.dll`, `SDL3.dll` and `nw.dll`. It does not read their
+  contents, and nothing is sent anywhere. The game's page and the Game mode pop-up say what was picked and why. The full
+  rules are at the top of [`engine.rs`](app/src-tauri/src/features/games/engine.rs). In short:
+
+  | Gets the Steam controller | Gets the Xbox controller |
+  |---|---|
+  | Unity 2022.3 and newer (Unity 6 included), SDL 3.4 and newer, SDL2, NW.js 0.80 and newer, anything not recognised | Older Unity, Unreal Engine, Godot, GameMaker, XNA, Defold, Adobe AIR, SDL3 before 3.4, older NW.js and RPG Maker MV/MZ |
+
 - **One controller per game (Windows):** while the pad is on, Studio sets two per-user SDL variables that tell games to ignore
-  the real controller. They are removed when the pad is turned off, Studio quits or the setup.exe version is uninstalled. If
+  the real controller. While it is the Steam controller, a third, `SDL_GAMECONTROLLERCONFIG`, tells older SDL games its button
+  layout. They are removed when the pad is turned off, Studio quits or the setup.exe version is uninstalled. If
   Studio was killed and never started again, run `studio.exe --cleanup-hints`, or delete the `0x28DE/...` entries from
-  `SDL_GAMECONTROLLER_IGNORE_DEVICES` and `SDL_HIDAPI_IGNORE_DEVICES` in your user environment variables.
+  `SDL_GAMECONTROLLER_IGNORE_DEVICES` and `SDL_HIDAPI_IGNORE_DEVICES`, and the line it added to `SDL_GAMECONTROLLERCONFIG`, in
+  your user environment variables.
 - **Versions must match.** Client and driver both check a protocol version. Update the app and driver together.
   CI builds against one pinned scpad commit (see `.github/workflows/ci.yml`).
 - **On Linux** there is no driver to install: scpad uses the kernel's `/dev/uhid`, plus a udev rule for permission.
@@ -169,7 +196,9 @@ controller. Please open an issue with your own results, good or bad.
 |---|---|---|
 | **Rocket League** (Steam) | XInput mode on, Steam Input off | **Works** |
 | **Counter-Strike 2** | Steam Input off | **The virtual pad does not work as a controller.** It was set up with a keyboard and mouse layout made in the controller app instead |
-| **Aksun Demo** (Unity 6) | Steam pad and XInput mode, Steam Input off | **Does not work.** The game uses Windows.Gaming.Input, which does not see the XInput-mode pad |
+| **MeowFactory** (Unity 6) | Steam pad | **Works in play.** Menus could not be navigated with the controller when tested |
+| **Clair Obscur: Expedition 33** (Unreal Engine 5) | XInput mode on | **Input reaches the game** once Windows announces the pad. The driver now sends that notice itself; see [scpad's list](https://github.com/vanloads/scpad#tested-by-hand) for what was checked |
+| **Aksun Demo** (Unity 6) | Steam pad and XInput mode, Steam Input off | **Did not work with an earlier driver.** The driver has since gained the Windows.Gaming.Input mapping this game needs. No result with it is recorded yet |
 
 Automated checks also cover the pad through SDL3, the XInput DLLs and Linux `uhid`. They are not games.
 
@@ -194,8 +223,8 @@ XInput mode is Windows only and carries only what an Xbox pad has: no gyro, trac
   titles) see the Steam pad as an Xbox-style gamepad once the driver is installed from this revision: its installer writes
   the mapping Windows needs. An automated check covers it; by-hand game results are still to come. They never see the
   Xbox (XInput) one.
-- **Many SDL2 games and older SDL3 games.** The Steam pad needs an SDL mapping there, and SDL2's default settings
-  can miss the XInput-mode pad.
+- **Some SDL2 games and older SDL3 games.** The Steam pad needs an SDL mapping there. Studio provides it on Windows to
+  games started while the pad is on, but few have been tried. SDL2's default settings can miss the XInput-mode pad.
 - **DirectInput-only games in XInput mode.** They may see the Steam pad as a generic, unmapped joystick.
 - **Browser and cloud gaming** (for example Xbox Cloud Gaming). Not expected to work.
 - **Keyboard and mouse games with no controller support.** Use key and mouse remaps instead.
@@ -222,6 +251,7 @@ Download the latest `-setup.exe` (per-user, no admin) or `.msi` from
 [Releases](https://github.com/vanloads/steam-controller-studio/releases) and run it.
 
 - Unsigned builds trigger SmartScreen: click **More info > Run anyway**.
+
 ### Do I need Studio, scpad or both?
 
 | You want | Install |

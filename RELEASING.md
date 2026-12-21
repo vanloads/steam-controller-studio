@@ -77,12 +77,15 @@ build reputation (this applies to every certificate type since 2024, EV included
 
 | Option | Cost | Fits this project? |
 | --- | --- | --- |
-| **Azure Artifact Signing** (formerly Trusted Signing), Basic plan | **USD 9.99 / month** (5,000 signatures/month; overage USD 0.005 each). Needs a **paid** Azure subscription (pay-as-you-go; free/trial/sponsored are refused), so budget about USD 120/year. | **Yes, if the maintainer lives in the US or Canada** (the only countries open to individual developers; organizations in the EU, UK, AU, NZ, JP, KR, SG, CH, NO, IL also qualify). Identity check: government ID + selfie through Microsoft Authenticator "Verified ID", 1-30 business days. |
+| **Azure Artifact Signing** (formerly Trusted Signing), Basic plan | **USD 9.99 / month** (5,000 signatures/month; overage USD 0.005 each). Needs a **paid** Azure subscription (pay-as-you-go; free/trial/sponsored are refused), so budget about USD 120/year. | Only if the publisher's legal name may be public. Individuals: US and Canada only (organizations in the EU, UK, AU, NZ, JP, KR, SG, CH, NO, IL also qualify). Identity check: government ID + selfie through Microsoft Authenticator "Verified ID", 1-30 business days. |
 | **SignPath Foundation** | Free | Requires a **public** repository with an OSI license; the certificate names "SignPath Foundation" as publisher. Apply at signpath.org. |
 | Classic OV certificate (Sectigo, DigiCert, SSL.com ...) | roughly USD 200-450 / year | Works anywhere, but since 2023 the key lives on a hardware token or cloud HSM, so CI signing needs the CA's cloud-signing add-on or a self-hosted runner. More work than Azure. |
 
-Pick **Azure Artifact Signing**. Identity validation takes days to weeks, so v0.1.0 will most
-likely ship unsigned (the release notes already say so); sign from v0.1.1 on.
+**The name on the certificate is public.** An individual Azure or classic OV certificate shows the holder's verified legal
+name in every signed file and in Windows' prompts. SignPath Foundation's shows "SignPath Foundation" instead.
+
+Pick **SignPath Foundation** and check its current terms first. Use Azure or an OV certificate only if a legal name on every
+download is acceptable. Until then releases ship unsigned (the release notes already say so).
 
 ### Set up Azure Artifact Signing (one time, about an hour plus the wait)
 
